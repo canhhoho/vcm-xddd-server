@@ -55,8 +55,8 @@ import { useTranslation } from 'react-i18next';
 import { VcmFilterBar } from '../components/VcmFilterBar';
 import { VcmActionGroup } from '../components/VcmActionGroup';
 import { normalizeId } from '../utils/common';
-import { exportExcelSheet, excelDateCell, excelDateTimeCell } from '../utils/excelExport';
-import type { ExportColumn } from '../utils/excelExport';
+import { exportReportExcel } from '../utils/reportExcel';
+import type { ReportColumn } from '../utils/reportExcel';
 import { BRAND_COLORS } from '../styles/brandIdentity';
 import { getAttachmentName, isPreviewable, openAttachment, downloadAttachment } from '../utils/attachments';
 
@@ -461,70 +461,109 @@ const Contracts: React.FC = () => {
     const statusTextOf = (c: Contract): string =>
         (appConfig?.STATUS && appConfig.STATUS[c.status === 'INPROCESS' ? 'IN_PROGRESS' : c.status]) || c.status;
 
-    const handleExport = () => {
-        const columns: ExportColumn<Contract>[] = [
-            { header: t('contracts.colCode'), value: c => c.code, width: 18 },
-            { header: t('contracts.colName'), value: c => c.name, width: 40 },
-            { header: t('contracts.colInvestor'), value: c => c.investor || '', width: 24 },
-            { header: t('contracts.colBranch'), value: c => branchCodeOf(c), width: 12 },
-            { header: t('contracts.colField'), value: c => c.businessField, width: 18 },
-            { header: t('contracts.colValueBeforeTax'), value: c => c.valueBeforeTax, width: 18 },
-            { header: t('contracts.colValue'), value: c => c.value, width: 18 },
-            { header: t('contracts.colProgress'), value: c => c.progress || 0, width: 10 },
-            // Ô ngày THẬT của Excel, không phải chuỗi "05/07/2026" — chuỗi sẽ bị
-            // Excel đọc lại theo vùng miền của máy và đảo ngày/tháng.
-            { header: t('contracts.colStartDate'), value: c => excelDateCell(c.startDate), width: 14 },
-            { header: t('contracts.colEndDate'), value: c => excelDateCell(c.endDate), width: 14 },
-            { header: t('contracts.colStatus'), value: c => statusTextOf(c), width: 16 },
+    /** Bộ lọc đang áp dụng, in vào file để người nhận biết đây là danh sách đầy đủ hay một phần */
+    const exportFilterSummary = (): string => {
+        const parts: string[] = [];
+        if (selectedProvince && selectedProvince !== 'ALL') {
+            const b = branches.find((p: Province) => normalizeId(p.id) === normalizeId(selectedProvince));
+            parts.push(`${t('contracts.filterBranch')}: ${b ? (b.code ? `${b.code} - ${b.name}` : b.name) : selectedProvince}`);
+        }
+        if (selectedField && selectedField !== 'ALL') parts.push(`${t('contracts.filterField')}: ${selectedField}`);
+        if (selectedMonth) parts.push(`${t('contracts.filterMonth')}: ${dayjs(selectedMonth).format('MM/YYYY')}`);
+        if (searchText) parts.push(`${t('contracts.filterSearch')}: "${searchText}"`);
+        return parts.length > 0 ? parts.join('  ·  ') : t('report.noFilter');
+    };
+
+    const exportInfoLines = (count: number): [string, string][] => [
+        [t('report.filters'), exportFilterSummary()],
+        [t('report.recordCount'), String(count)],
+        [t('report.exportedAt'), dayjs().format('DD/MM/YYYY HH:mm')],
+    ];
+
+    const handleExport = async () => {
+        const columns: ReportColumn<Contract>[] = [
+            { header: t('common.index'), type: 'index' },
+            { header: t('contracts.colCode'), type: 'text', value: c => c.code, width: 16 },
+            { header: t('contracts.colName'), type: 'longText', value: c => c.name, width: 42 },
+            { header: t('contracts.colInvestor'), type: 'text', value: c => c.investor || '', width: 24 },
+            { header: t('contracts.colBranch'), type: 'center', value: c => branchCodeOf(c), width: 11 },
+            { header: t('contracts.colField'), type: 'center', value: c => c.businessField, width: 10 },
+            { header: t('contracts.colValueBeforeTax'), type: 'money', value: c => c.valueBeforeTax, total: true },
+            { header: t('contracts.colValue'), type: 'money', value: c => c.value, total: true },
+            { header: t('contracts.colProgress'), type: 'percent', value: c => c.progress || 0 },
+            { header: t('contracts.colStartDate'), type: 'date', value: c => c.startDate },
+            { header: t('contracts.colEndDate'), type: 'date', value: c => c.endDate },
+            { header: t('contracts.colStatus'), type: 'center', value: c => statusTextOf(c), width: 16 },
         ];
 
-        const ok = exportExcelSheet(
-            filteredContracts,
-            columns,
-            t('contracts.exportContracts'),
-            `DS_HopDong_${dayjs().format('DDMMYYYY')}.xlsx`
-        );
-        if (!ok) message.warning(t('common.noData'));
+        try {
+            setSubmitting(true);
+            const ok = await exportReportExcel({
+                sheetName: t('contracts.exportSheetName'),
+                companyName: t('report.companyName'),
+                title: t('contracts.exportTitle'),
+                infoLines: exportInfoLines(filteredContracts.length),
+                columns,
+                items: filteredContracts,
+                totalLabel: t('report.total'),
+            }, `DS_HopDong_${dayjs().format('DDMMYYYY')}.xlsx`);
+            if (!ok) message.warning(t('common.noData'));
+        } catch (error) {
+            console.error(error);
+            message.error(t('report.exportError'));
+        } finally {
+            setSubmitting(false);
+        }
     };
 
     const handleExportInvoices = async () => {
         try {
             setSubmitting(true);
             const response = await apiService.getAllInvoices();
-            if (response.success) {
-                const allInvoices = response.data ?? [];
-                // Filter invoices based on currently filtered contracts
-                const filteredContractIds = new Set(filteredContracts.map(c => String(c.id)));
-                const filteredInvoices = allInvoices.filter(inv => filteredContractIds.has(String(inv.contractId)));
-
-                const contractMap = new Map(filteredContracts.map(c => [String(c.id), c]));
-
-                const columns: ExportColumn<Invoice>[] = [
-                    { header: t('invoices.exportInvoiceNumber'), value: inv => inv.invoiceNumber, width: 18 },
-                    { header: t('invoices.exportContractCode'), value: inv => contractMap.get(String(inv.contractId))?.code || '', width: 18 },
-                    { header: t('invoices.exportContractName'), value: inv => contractMap.get(String(inv.contractId))?.name || '', width: 40 },
-                    { header: t('invoices.exportInstallment'), value: inv => inv.installment, width: 14 },
-                    { header: t('invoices.exportValueBeforeTax'), value: inv => Number(inv.valueBeforeTax) || 0, width: 18 },
-                    { header: t('invoices.exportInvoiceValue'), value: inv => Number(inv.value) || 0, width: 18 },
-                    { header: t('invoices.exportPaymentValue'), value: inv => Number(inv.paidAmount) || 0, width: 18 },
-                    { header: t('invoices.exportIssuedDate'), value: inv => excelDateCell(inv.issuedDate), width: 14 },
-                    // createdAt là TIMESTAMPTZ thật — giữ cả giờ:phút, trước đây bị cắt mất.
-                    { header: t('invoices.exportCreatedDate'), value: inv => excelDateTimeCell(inv.createdAt), width: 18 },
-                ];
-
-                const ok = exportExcelSheet(
-                    filteredInvoices,
-                    columns,
-                    t('contracts.exportInvoices'),
-                    `DS_HoaDon_${dayjs().format('DDMMYYYY')}.xlsx`
-                );
-                if (!ok) message.warning(t('common.noData'));
-            } else {
+            if (!response.success) {
                 message.error(t('contracts.loadError'));
+                return;
             }
+            const allInvoices = response.data ?? [];
+            // Chỉ hoá đơn thuộc các hợp đồng đang hiển thị (cùng bộ lọc)
+            const filteredContractIds = new Set(filteredContracts.map(c => String(c.id)));
+            const contractMap = new Map(filteredContracts.map(c => [String(c.id), c]));
+            const filteredInvoices = allInvoices
+                .filter(inv => filteredContractIds.has(String(inv.contractId)))
+                .sort((a, b) =>
+                    String(contractMap.get(String(a.contractId))?.code || '').localeCompare(String(contractMap.get(String(b.contractId))?.code || ''))
+                    || dayjs(a.issuedDate).valueOf() - dayjs(b.issuedDate).valueOf());
+
+            // paidAmount trống = chưa thu (cùng quy ước với InvoiceList/AllInvoiceList: `?? 0`)
+            const paidOf = (inv: Invoice) => Number(inv.paidAmount ?? 0) || 0;
+            const columns: ReportColumn<Invoice>[] = [
+                { header: t('common.index'), type: 'index' },
+                { header: t('invoices.exportInvoiceNumber'), type: 'text', value: inv => inv.invoiceNumber, width: 16 },
+                { header: t('invoices.exportContractCode'), type: 'text', value: inv => contractMap.get(String(inv.contractId))?.code || '', width: 16 },
+                { header: t('invoices.exportContractName'), type: 'longText', value: inv => contractMap.get(String(inv.contractId))?.name || '', width: 38 },
+                { header: t('invoices.exportInstallment'), type: 'center', value: inv => inv.installment, width: 12 },
+                { header: t('invoices.exportIssuedDate'), type: 'date', value: inv => inv.issuedDate },
+                { header: t('invoices.exportValueBeforeTax'), type: 'money', value: inv => Number(inv.valueBeforeTax) || 0, total: true },
+                { header: t('invoices.exportInvoiceValue'), type: 'money', value: inv => Number(inv.value) || 0, total: true },
+                { header: t('invoices.exportPaymentValue'), type: 'money', value: paidOf, total: true },
+                { header: t('invoices.exportRemaining'), type: 'money', value: inv => (Number(inv.value) || 0) - paidOf(inv), total: true },
+                // createdAt là TIMESTAMPTZ thật — giữ cả giờ:phút
+                { header: t('invoices.exportCreatedDate'), type: 'datetime', value: inv => inv.createdAt },
+            ];
+
+            const ok = await exportReportExcel({
+                sheetName: t('invoices.exportSheetName'),
+                companyName: t('report.companyName'),
+                title: t('invoices.exportTitle'),
+                infoLines: exportInfoLines(filteredInvoices.length),
+                columns,
+                items: filteredInvoices,
+                totalLabel: t('report.total'),
+            }, `DS_HoaDon_${dayjs().format('DDMMYYYY')}.xlsx`);
+            if (!ok) message.warning(t('common.noData'));
         } catch (error) {
             console.error(error);
-            message.error(t('contracts.loadError'));
+            message.error(t('report.exportError'));
         } finally {
             setSubmitting(false);
         }

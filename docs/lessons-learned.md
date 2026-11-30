@@ -1,7 +1,6 @@
 # 📚 Lessons Learned – Nhật ký tri thức tích lũy
 
 > **SSOT** cho bài học rút ra qua từng phiên làm việc.
-> Được cập nhật tự động qua skill `session-end`.
 > Agent đọc file này khi bắt đầu phiên mới để không lặp lại lỗi cũ.
 
 ---
@@ -17,47 +16,6 @@
 
 ---
 
-## 📅 2026-03-20 | Phiên: Setup 6-Layer Agent Framework
-
-### 🏗️ Design Decisions
-
-- **Quyết định**: Sử dụng `.agent/` thay vì `.agents/` hoặc `.clauderc`
-  - **Lý do**: `.agent/` là convention được Antigravity auto-detect cho cả rules và workflows
-  - **Alternatives loại**: `.clauderc` (Claude-specific, không cross-platform), `_agent/` (underscore prefix)
-
-- **Quyết định**: Skills dùng YAML frontmatter (`name` + `description`) trong SKILL.md
-  - **Lý do**: Antigravity scan thư mục `skills/` và đọc frontmatter để nhận diện năng lực
-  - **Ảnh hưởng**: Mọi skill mới phải tuân theo format này
-
-- **Quyết định**: Tách riêng `antigravity-rules.md` (quick-ref) và `.agent/rules.md` (full rules)
-  - **Lý do**: Quick-ref cho người dùng tra cứu nhanh, full rules cho Agent tự đọc
-
-### 📐 Patterns
-
-- **Pattern**: Cấu trúc output có `sources` field bắt buộc
-  - **Use case**: Mọi tính toán (đơn giá, khối lượng) phải ghi rõ file nguồn, sheet, dòng
-  - **Ví dụ**: `"sources": {"norm_file": "dinh_muc_2024.xlsx", "sheet": "Sheet1", "row": 15}`
-
-- **Pattern**: Workflow với `// turbo` annotation
-  - **Use case**: Đánh dấu các bước an toàn để auto-run mà không cần user approval
-  - **Lưu ý**: Chỉ dùng cho lệnh không có side-effect (read-only, dev server)
-
-### ⚠️ Gotchas
-
-- **Bẫy**: BOQ Myanmar thường có merged cells → parser cần xử lý đặc biệt
-  - **Context**: Khi dùng skill `parse-myanmar-boq`
-  - **Workaround**: Luôn xác nhận format với user trước khi parse tự động
-
-- **Bẫy**: Revit API breaking changes giữa các version
-  - **Context**: Khi upgrade Revit Add-in
-  - **Workaround**: Check [revitapidocs.com](https://www.revitapidocs.com/) trước khi upgrade
-
----
-
-> _Các phiên tiếp theo sẽ được append bên dưới bởi skill `session-end`._
-
----
-
 ## 📅 2026-06-05 | Phiên: Fix TypeScript Build Errors (ProjectLogTab + GasApiService)
 
 ### 🐛 Bugs đã sửa
@@ -70,7 +28,7 @@
 - **Bug**: Lỗi `TS2420: Class 'GasApiService' incorrectly implements interface 'IApiService'`
   - **Nguyên nhân gốc**: Thêm 3 methods vào `IApiService` và `RestApiService` cho feature `ProjectLog`, nhưng **quên cập nhật `GasApiService`**
   - **Fix**: Thêm `getProjectLogs`, `upsertProjectLog`, `deleteProjectLog` vào `api.gas.ts`
-  - **Bài học**: Interface contract bắt buộc cả hai implementation. Xem quy trình trong `frontend-patterns.md`
+  - **Bài học**: Interface contract bắt buộc cả hai implementation. Xem skill `.claude/skills/add-api-method`
 
 ### ⚠️ Gotchas
 
@@ -81,14 +39,7 @@
 
 ### 📐 Patterns hữu ích
 
-- **Pattern tsc --noEmit**: Chạy `npx tsc --noEmit` trước khi `npm run build` để kiểm tra TypeScript nhanh (không mất thời gian bundle). Giúp detect lỗi type trong vài giây thay vì chờ 60 giây build Vite.
-
-- **Pattern checklist khi thêm API method mới**:
-  1. `api.interface.ts` → khai báo contract
-  2. `api.rest.ts` → REST implementation  
-  3. `api.gas.ts` → GAS/mock implementation  
-  4. `tsc --noEmit` → verify không lỗi
-
+- **Checklist thêm API method**: xem skill `.claude/skills/add-api-method` (sửa đủ ba file `api.interface.ts` / `api.rest.ts` / `api.gas.ts`, verify bằng `npm run build` — không dùng `tsc --noEmit`, xem phiên 2026-09-02).
 
 ---
 
@@ -124,7 +75,7 @@
 
 - **`users.category` của `u_admin` đang bị mojibake trong DB**: lưu literal `'LÃ£nh Ä‘áº¡o'` thay vì `'Lãnh đạo'` (UTF-8 bị decode như latin1 rồi encode lại). `server_encoding` và `client_encoding` đều UTF8 → lỗi nằm ở dữ liệu, không phải kết nối. Hệ quả: user **không có `position_id`** sẽ không khớp filter Nhóm nào, vì `GET /users` chỉ `COALESCE(NULLIF(p.category,''), u.category)`. Chưa sửa (cần UPDATE dữ liệu).
 
-- **`moduleAccess`/`planAccess` fail-open với giá trị lạ**: cả hai chỉ chặn khi `=== 'NO_ACCESS'`, nên chuỗi như `'FULL'` (đang có trong `seed-test.sql:25`) được coi là **đọc được**. Cột quyền không có CHECK constraint nào nên mọi đường ghi ngoài 2 route đều nhét được giá trị bất kỳ. Chưa sửa.
+- **`moduleAccess`/`planAccess` từng fail-open với giá trị lạ** (`'FULL'` trong `seed-test.sql:25` được coi là đọc được). **Đã sửa 2026-09-03** bằng allow-list trong `services/accessLevels.js` và CHECK constraint cột quyền (xem phiên bên dưới).
 
 - **Bề rộng cột của ma trận quyền**: nhóm 3 nút "Sửa/Xem/Không" đo được **109.8px** ở `font-size: 11px`. Cộng padding ô 8px×2 của antd `size="small"` là cần ~126px — nên `width: 115` cũ vẫn khiến nút xuống dòng và mỗi hàng cao gấp đôi (48px thay vì 24px). Đã bóp padding còn 2px (`.perm-cell`) + `PERM_COL_WIDTH = 116`. Đổi nhãn i18n của `common.edit/view/no` thì phải đo lại.
 
@@ -139,7 +90,7 @@
 
 - **Cảnh báo lint là bug thật, đừng `eslint-disable`**: tab "Chức danh" từng biến mất khỏi UI vì bị gỡ khỏi `items` trong khi handler vẫn còn, và cảnh báo "biến không dùng" bị dập bằng `eslint-disable` thay vì xoá code. Link `?tab=positions` ra vùng trắng suốt thời gian đó.
 
-- **Đừng dùng `npx tsc --noEmit`** (trái với ghi chú ở phiên 2026-06-05): `build` chạy `tsc -b`, và `-b` bắt được lỗi mà `--noEmit` bỏ qua. Xem CLAUDE.md.
+- **Đừng dùng `npx tsc --noEmit`** (ghi chú cũ ở phiên 2026-06-05 đã được sửa theo): `build` chạy `tsc -b`, và `-b` bắt được lỗi mà `--noEmit` bỏ qua. Xem CLAUDE.md.
 
 ---
 

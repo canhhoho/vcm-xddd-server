@@ -277,7 +277,9 @@
         "detailPaid": "Collected",
         "detailInvoiceList": "INVOICE & PAYMENT LIST",
         "exportContracts": "Export Contracts",
-        "exportInvoices": "Export Invoices"
+        "exportInvoices": "Export Invoices",
+        "exportTitle": "CONTRACT LIST",
+        "exportSheetName": "Contracts"
     },
     "invoices": {
         "listTitle": "Invoice List",
@@ -343,7 +345,10 @@
         "filterTime": "Time",
         "searchPlaceholder": "Search contract code, invoice...",
         "totalInvoices": "Total {{total}} invoices",
-        "filterContractPlaceholder": "Search contract code..."
+        "filterContractPlaceholder": "Search contract code...",
+        "exportTitle": "INVOICE LIST",
+        "exportSheetName": "Invoices",
+        "exportRemaining": "Outstanding (MMK)"
     },
     "projects": {
         "pageTitle": "Project Management",
@@ -1134,5 +1139,14 @@
         "statPendingShort": "Not done",
         "statOverdueShort": "Overdue",
         "statScopeTooltip": "Figures follow the selected scope. Click to filter."
+    },
+    "report": {
+        "companyName": "VIETTEL CONSTRUCTION MYANMAR",
+        "filters": "Filters:",
+        "noFilter": "All (no filter)",
+        "recordCount": "Rows:",
+        "exportedAt": "Exported at:",
+        "total": "TOTAL",
+        "exportError": "Excel export failed, please try again"
     }
 }

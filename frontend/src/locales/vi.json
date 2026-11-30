@@ -277,7 +277,9 @@
         "detailPaid": "Thực thu",
         "detailInvoiceList": "DANH SÁCH HÓA ĐƠN & THANH TOÁN",
         "exportContracts": "Xuất Hợp đồng",
-        "exportInvoices": "Xuất Hóa đơn"
+        "exportInvoices": "Xuất Hóa đơn",
+        "exportTitle": "DANH SÁCH HỢP ĐỒNG",
+        "exportSheetName": "Hop dong"
     },
     "invoices": {
         "listTitle": "Danh sách hóa đơn",
@@ -343,7 +345,10 @@
         "filterTime": "Thời gian",
         "searchPlaceholder": "Tìm kiếm mã HĐ, mã hóa đơn...",
         "totalInvoices": "Tổng {{total}} hóa đơn",
-        "filterContractPlaceholder": "Tìm kiếm mã HĐ..."
+        "filterContractPlaceholder": "Tìm kiếm mã HĐ...",
+        "exportTitle": "DANH SÁCH HÓA ĐƠN",
+        "exportSheetName": "Hoa don",
+        "exportRemaining": "Còn phải thu (MMK)"
     },
     "projects": {
         "pageTitle": "Quản lý Dự án",
@@ -1134,5 +1139,14 @@
         "statPendingShort": "Chưa xong",
         "statOverdueShort": "Trễ",
         "statScopeTooltip": "Số liệu tính theo phạm vi đang chọn. Bấm để lọc."
+    },
+    "report": {
+        "companyName": "VIETTEL CONSTRUCTION MYANMAR",
+        "filters": "Bộ lọc:",
+        "noFilter": "Tất cả (không lọc)",
+        "recordCount": "Số dòng:",
+        "exportedAt": "Ngày xuất:",
+        "total": "TỔNG CỘNG",
+        "exportError": "Xuất Excel thất bại, vui lòng thử lại"
     }
 }
