@@ -13,8 +13,8 @@ import { useUsers } from '../hooks/useUsers';
 import { BRAND_COLORS } from '../styles/brandIdentity';
 import PlanFilterBar from './plan/PlanFilterBar';
 import { usePlanFilters } from './plan/usePlanFilters';
-import { exportExcelSheet } from '../utils/excelExport';
-import { buildPlanHeaderRows, monthlyExportColumns } from './plan/planExportColumns';
+import { exportReportExcel } from '../utils/reportExcel';
+import { monthlyPlanSheet } from './plan/planExportColumns';
 import { WRAP } from './plan/planConstants';
 import { AssigneeInput, SortOrderSelect, StatusSelect } from './plan/PlanFormFields';
 import {
@@ -76,18 +76,18 @@ const MonthlyPlanSection: React.FC<Props> = ({ department, selectedMonth, canEdi
         [rawItems, filters]
     );
 
-    const handleExportExcel = () => {
+    const handleExportExcel = async () => {
         const period = selectedMonth.format('MM/YYYY');
-        const ok = exportExcelSheet(
-            filteredItems,
-            monthlyExportColumns(t),
-            t('plans.export.monthSheet'),
-            `MonthlyPlan_${department}_${selectedMonth.format('MM_YYYY')}.xlsx`,
-            buildPlanHeaderRows({ t, department, period, items: filteredItems })
-        );
-        message[ok ? 'success' : 'warning'](
-            ok ? t('common.exportSuccess') : t('plans.export.noData')
-        );
+        try {
+            const ok = await exportReportExcel(
+                monthlyPlanSheet(t, department, period, filteredItems),
+                `MonthlyPlan_${department}_${selectedMonth.format('MM_YYYY')}.xlsx`
+            );
+            message[ok ? 'success' : 'warning'](ok ? t('common.exportSuccess') : t('plans.export.noData'));
+        } catch (error) {
+            console.error(error);
+            message.error(t('report.exportError'));
+        }
     };
 
     const handleCreatePlan = () => {

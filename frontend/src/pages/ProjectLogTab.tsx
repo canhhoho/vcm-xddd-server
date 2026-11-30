@@ -30,9 +30,8 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
-import * as XLSX from 'xlsx';
-import { excelDateCell } from '../utils/excelExport';
-import type { ExcelCell } from '../utils/excelExport';
+import { exportReportExcel } from '../utils/reportExcel';
+import type { ReportColumn } from '../utils/reportExcel';
 import { useProjectLogs, useProjectLogMutations } from '../hooks/useProjectLogs';
 import ProjectLogForm from '../components/ProjectLogForm';
 import { VcmStatStrip } from '../components/VcmStatStrip';
@@ -123,66 +122,51 @@ const ProjectLogTab: React.FC<ProjectLogTabProps> = ({ project, canEdit }) => {
     const getWeatherLabel = (key: string) => t(`projectLog.weather.${key}`, key);
 
     // ── Handlers ─────────────────────────────────────────────────────────────
-    const exportToExcel = () => {
+    const exportToExcel = async () => {
         if (logs.length === 0) {
             message.warning(t('projectLog.noDataWarning'));
             return;
         }
 
-        const sheetData: ExcelCell[][] = [
-            [t('projectLog.export.reportTitle')],
-            [t('projectLog.export.projectName'), project?.name || 'N/A'],
-            [t('projectLog.export.projectCode'), project?.code || 'N/A'],
-            [t('projectLog.export.investor'), project?.investor || 'N/A'],
-            [t('projectLog.export.location'), project?.location || 'N/A'],
-            [t('projectLog.export.reportMonth'), dayjs(currentMonth).format('MM/YYYY')],
-            [t('projectLog.export.avgProgressLabel'), `${stats.avgProgress}%`],
-            [],
-            [
-                t('projectLog.export.colNo'),
-                t('projectLog.export.colDate'),
-                t('projectLog.export.colWeather'),
-                t('projectLog.export.colWorkers'),
-                t('projectLog.export.colProgress'),
-                t('projectLog.export.colActivities'),
-                t('projectLog.export.colIssues'),
-                t('projectLog.export.colMaterials'),
-                t('projectLog.export.colEquipment'),
-                t('projectLog.export.colNote'),
-                t('projectLog.export.colRecorder'),
-            ]
+        const columns: ReportColumn<ProjectLog>[] = [
+            { header: t('projectLog.export.colNo'), type: 'index' },
+            { header: t('projectLog.export.colDate'), type: 'date', value: log => log.logDate },
+            { header: t('projectLog.export.colWeather'), type: 'center', value: log => (log.weather ? getWeatherLabel(log.weather) : ''), width: 12 },
+            { header: t('projectLog.export.colWorkers'), type: 'number', value: log => log.workersCount || 0, total: true, width: 11 },
+            { header: t('projectLog.export.colProgress'), type: 'percent', value: log => log.progressPct || 0, width: 11 },
+            { header: t('projectLog.export.colActivities'), type: 'longText', value: log => log.activities || '', width: 40 },
+            { header: t('projectLog.export.colIssues'), type: 'longText', value: log => log.issues || '', width: 28 },
+            { header: t('projectLog.export.colMaterials'), type: 'longText', value: log => log.materials || '', width: 26 },
+            { header: t('projectLog.export.colEquipment'), type: 'longText', value: log => log.equipment || '', width: 24 },
+            { header: t('projectLog.export.colNote'), type: 'longText', value: log => log.note || '', width: 24 },
+            { header: t('projectLog.export.colRecorder'), type: 'text', value: log => log.createdByName || '', width: 18 },
         ];
 
-        logs.forEach((log: ProjectLog, index: number) => {
-            const weatherText = log.weather ? getWeatherLabel(log.weather) : '';
-            sheetData.push([
-                index + 1,
-                // Ô ngày THẬT — ô text thì Excel không lọc/sắp xếp theo ngày được.
-                excelDateCell(log.logDate),
-                weatherText,
-                log.workersCount || 0,
-                `${log.progressPct || 0}%`,
-                log.activities || '',
-                log.issues || '',
-                log.materials || '',
-                log.equipment || '',
-                log.note || '',
-                log.createdByName || ''
-            ]);
-        });
-
-        const ws = XLSX.utils.aoa_to_sheet(sheetData);
-
-        ws['!merges'] = [
-            { s: { r: 0, c: 0 }, e: { r: 0, c: 10 } }
-        ];
-
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, t('projectLog.export.sheetName'));
-
-        const fileName = `${t('projectLog.export.fileName')}_${project?.code || 'Project'}_${currentMonth}.xlsx`;
-        XLSX.writeFile(wb, fileName);
-        message.success(t('projectLog.excelSuccess'));
+        try {
+            const ok = await exportReportExcel({
+                sheetName: t('projectLog.export.sheetName'),
+                companyName: t('report.companyName'),
+                title: t('projectLog.export.reportTitle'),
+                infoLines: [
+                    [t('projectLog.export.projectName'), project?.name || 'N/A'],
+                    [t('projectLog.export.projectCode'), project?.code || 'N/A'],
+                    [t('projectLog.export.investor'), project?.investor || 'N/A'],
+                    [t('projectLog.export.location'), project?.location || 'N/A'],
+                    [t('projectLog.export.reportMonth'), dayjs(currentMonth).format('MM/YYYY')],
+                    [t('projectLog.export.actualWorkDays'), String(stats.workDays)],
+                    [t('projectLog.export.avgProgressLabel'), `${stats.avgProgress}%`],
+                    [t('projectLog.export.incidentDaysOccurred'), String(stats.incidentDays)],
+                    [t('report.exportedAt'), dayjs().format('DD/MM/YYYY HH:mm')],
+                ],
+                columns,
+                items: logs,
+                totalLabel: t('report.total'),
+            }, `${t('projectLog.export.fileName')}_${project?.code || 'Project'}_${currentMonth}.xlsx`);
+            if (ok) message.success(t('projectLog.excelSuccess'));
+        } catch (error) {
+            console.error(error);
+            message.error(t('report.exportError'));
+        }
     };
 
     const exportToWord = () => {

@@ -1,48 +1,53 @@
 import dayjs from 'dayjs';
 import type { TFunction } from 'i18next';
-import type { Department, MonthlyPlanItem, WeeklyPlanItem } from '../../types';
-import type { ExportColumn } from '../../utils/excelExport';
-import { excelDateCell } from '../../utils/excelExport';
+import type { Department, MonthlyPlanItem, PlanItemStatus, WeeklyPlanItem } from '../../types';
+import type { ReportColumn, ReportSpec } from '../../utils/reportExcel';
+import { BRAND_COLORS } from '../../styles/brandIdentity';
 import { DATE_FORMAT } from './planConstants';
 import { statusLabel } from './planColumns';
 
 /**
- * Định nghĩa cột export dùng chung cho nút xuất từng bảng và nút xuất cả tháng.
- * Để hai chỗ tự dựng cột riêng là cách cũ đã sinh ra file Excel lệch nhau.
+ * Định nghĩa cột export dùng chung cho nút xuất từng bảng (DepartmentPlan,
+ * MonthlyPlanSection) và nút xuất cả tháng (ExportMonthButton).
+ * Để mỗi chỗ tự dựng cột riêng là cách cũ đã sinh ra file Excel lệch nhau.
  */
 
-export const weeklyExportColumns = (
-    t: TFunction
-): ExportColumn<WeeklyPlanItem>[] => [
-    { header: t('common.index'), value: (_, i) => i + 1, width: 6 },
-    { header: t('plans.fields.what'), value: item => item.title, width: 34 },
-    { header: t('plans.fields.why'), value: item => item.why || '', width: 26 },
-    { header: t('plans.fields.who'), value: item => item.assigneeName || '', width: 18 },
-    // Tách "When" thành hai cột ngày THẬT thay vì một ô text "06/07 - 12/07":
-    // một ô chỉ chứa được một ngày, mà ô text thì Excel không lọc/sắp xếp theo ngày được.
-    { header: t('plans.fields.whenStart'), value: item => excelDateCell(item.startDate), width: 14 },
-    { header: t('plans.fields.whenEnd'), value: item => excelDateCell(item.endDate), width: 14 },
-    { header: t('plans.fields.where'), value: item => item.location || '', width: 18 },
-    { header: t('plans.fields.how'), value: item => item.method || '', width: 26 },
-    { header: t('plans.fields.status'), value: item => statusLabel(item.status, t), width: 16 },
-    { header: t('plans.daily.progress'), value: item => `${item.progressPct || 0}%`, width: 12 },
-    { header: t('plans.fields.result'), value: item => item.result || '', width: 26 },
+/** Màu chữ cột Trạng thái — cùng ý nghĩa với Tag trên bảng */
+const STATUS_TEXT_COLOR: Record<PlanItemStatus, string> = {
+    TODO: BRAND_COLORS.textSecondary,
+    IN_PROGRESS: BRAND_COLORS.info,
+    DONE: BRAND_COLORS.success,
+    CARRIED_OVER: BRAND_COLORS.warning,
+};
+const statusColor = (item: { status: string }) => STATUS_TEXT_COLOR[item.status as PlanItemStatus];
+
+export const weeklyExportColumns = (t: TFunction): ReportColumn<WeeklyPlanItem>[] => [
+    { header: t('common.index'), type: 'index' },
+    { header: t('plans.fields.what'), type: 'longText', value: item => item.title, width: 36 },
+    { header: t('plans.fields.why'), type: 'longText', value: item => item.why || '', width: 28 },
+    { header: t('plans.fields.who'), type: 'text', value: item => item.assigneeName || '', width: 18 },
+    // Hai cột ngày THẬT thay vì một ô text "06/07 - 12/07": ô text thì Excel không lọc/sắp xếp theo ngày được.
+    { header: t('plans.fields.whenStart'), type: 'date', value: item => item.startDate },
+    { header: t('plans.fields.whenEnd'), type: 'date', value: item => item.endDate },
+    { header: t('plans.fields.where'), type: 'text', value: item => item.location || '', width: 18 },
+    { header: t('plans.fields.how'), type: 'longText', value: item => item.method || '', width: 28 },
+    { header: t('plans.fields.status'), type: 'center', value: item => statusLabel(item.status, t), width: 15, color: statusColor },
+    { header: t('plans.daily.progress'), type: 'percent', value: item => item.progressPct || 0 },
+    { header: t('plans.fields.result'), type: 'longText', value: item => item.result || '', width: 28 },
 ];
 
-export const monthlyExportColumns = (
-    t: TFunction
-): ExportColumn<MonthlyPlanItem>[] => [
-    { header: t('common.index'), value: (_, i) => i + 1, width: 6 },
-    { header: t('plans.fields.what'), value: item => item.title, width: 34 },
-    { header: t('plans.monthly.target'), value: item => item.target || '', width: 28 },
-    { header: t('plans.fields.why'), value: item => item.why || '', width: 26 },
-    { header: t('plans.fields.who'), value: item => item.assigneeName || '', width: 18 },
-    { header: t('plans.fields.how'), value: item => item.method || '', width: 26 },
-    { header: t('plans.fields.status'), value: item => statusLabel(item.status, t), width: 16 },
-    { header: t('plans.fields.result'), value: item => item.result || '', width: 26 },
+export const monthlyExportColumns = (t: TFunction): ReportColumn<MonthlyPlanItem>[] => [
+    { header: t('common.index'), type: 'index' },
+    { header: t('plans.fields.what'), type: 'longText', value: item => item.title, width: 36 },
+    { header: t('plans.monthly.target'), type: 'longText', value: item => item.target || '', width: 30 },
+    { header: t('plans.fields.why'), type: 'longText', value: item => item.why || '', width: 28 },
+    { header: t('plans.fields.who'), type: 'text', value: item => item.assigneeName || '', width: 18 },
+    { header: t('plans.fields.how'), type: 'longText', value: item => item.method || '', width: 28 },
+    { header: t('plans.fields.status'), type: 'center', value: item => statusLabel(item.status, t), width: 15, color: statusColor },
+    { header: t('plans.fields.result'), type: 'longText', value: item => item.result || '', width: 28 },
 ];
 
-interface HeaderRowsArgs {
+interface InfoLinesArgs {
     t: TFunction;
     department: Department;
     /** Kỳ báo cáo đã format sẵn — "07/2026" hoặc "06/07/2026 - 12/07/2026" */
@@ -50,24 +55,48 @@ interface HeaderRowsArgs {
     items: { status: string; progressPct?: number }[];
 }
 
-/** Khối tiêu đề đặt phía trên bảng trong file Excel */
-export const buildPlanHeaderRows = ({
-    t, department, period, items,
-}: HeaderRowsArgs): (string | number)[][] => {
+/** Các dòng thông tin dưới tiêu đề báo cáo */
+export const buildPlanInfoLines = ({ t, department, period, items }: InfoLinesArgs): [string, string][] => {
     const doneCount = items.filter(i => i.status === 'DONE').length;
     const hasProgress = items.some(i => i.progressPct !== undefined);
     const avgProgress = items.length
         ? Math.round(items.reduce((sum, i) => sum + (i.progressPct || 0), 0) / items.length)
         : 0;
 
-    const rows: (string | number)[][] = [
-        [t('plans.export.reportTitle')],
+    const lines: [string, string][] = [
         [t('plans.export.department'), t(`plans.departments.${department}`)],
         [t('plans.export.period'), period],
-        [t('plans.export.totalItems'), items.length],
-        [t('plans.export.doneItems'), doneCount],
+        [t('plans.export.totalItems'), String(items.length)],
+        [t('plans.export.doneItems'), `${doneCount} / ${items.length}`],
     ];
-    if (hasProgress) rows.push([t('plans.export.avgProgress'), `${avgProgress}%`]);
-    rows.push([t('plans.export.exportedAt'), dayjs().format(`${DATE_FORMAT} HH:mm`)]);
-    return rows;
+    if (hasProgress) lines.push([t('plans.export.avgProgress'), `${avgProgress}%`]);
+    lines.push([t('plans.export.exportedAt'), dayjs().format(`${DATE_FORMAT} HH:mm`)]);
+    return lines;
+};
+
+/** Spec một sheet kế hoạch tháng */
+export const monthlyPlanSheet = (
+    t: TFunction, department: Department, period: string, items: MonthlyPlanItem[],
+): ReportSpec<MonthlyPlanItem> => ({
+    sheetName: t('plans.export.monthSheet'),
+    companyName: t('report.companyName'),
+    title: t('plans.export.monthTitle', { period }),
+    infoLines: buildPlanInfoLines({ t, department, period, items }),
+    columns: monthlyExportColumns(t),
+    items,
+});
+
+/** Spec một sheet kế hoạch tuần */
+export const weeklyPlanSheet = (
+    t: TFunction, department: Department, weekStart: string, weekEnd: string, items: WeeklyPlanItem[],
+): ReportSpec<WeeklyPlanItem> => {
+    const period = `${dayjs(weekStart).format(DATE_FORMAT)} - ${dayjs(weekEnd).format(DATE_FORMAT)}`;
+    return {
+        sheetName: t('plans.export.weekSheet', { range: dayjs(weekStart).format('DD-MM') }),
+        companyName: t('report.companyName'),
+        title: t('plans.export.weekTitle', { period }),
+        infoLines: buildPlanInfoLines({ t, department, period, items }),
+        columns: weeklyExportColumns(t),
+        items,
+    };
 };

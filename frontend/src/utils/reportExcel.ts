@@ -20,11 +20,12 @@ import { BRAND_COLORS } from '../styles/brandIdentity';
  *  - text / longText: căn trái (longText cho phép xuống dòng)
  *  - center: chữ ngắn căn giữa (mã chi nhánh, trạng thái)
  *  - money: số, định dạng #,##0, căn phải; cộng được ở dòng tổng
+ *  - number: số đếm (số người, số lượng), #,##0, căn giữa; cộng được ở dòng tổng
  *  - percent: truyền 0-100, ghi ra 0%-100%
  *  - date: 'YYYY-MM-DD' → ô ngày thật dd/mm/yyyy
  *  - datetime: chuỗi ISO (TIMESTAMPTZ) → ô ngày giờ thật theo giờ máy người xuất
  */
-export type ReportColumnType = 'index' | 'text' | 'longText' | 'center' | 'money' | 'percent' | 'date' | 'datetime';
+export type ReportColumnType = 'index' | 'text' | 'longText' | 'center' | 'money' | 'number' | 'percent' | 'date' | 'datetime';
 
 export type ReportValue = string | number | null | undefined;
 
@@ -35,8 +36,10 @@ export interface ReportColumn<T> {
     width?: number;
     /** Bỏ trống với cột 'index' — số thứ tự tự đánh */
     value?: (item: T, index: number) => ReportValue;
-    /** Cộng dồn ở dòng tổng (chỉ có nghĩa với cột 'money') */
+    /** Cộng dồn ở dòng tổng (chỉ có nghĩa với cột 'money' / 'number') */
     total?: boolean;
+    /** Màu chữ theo từng dòng (mã hex, lấy từ BRAND_COLORS) — vd tô màu trạng thái */
+    color?: (item: T) => string | undefined;
 }
 
 export interface ReportSpec<T> {
@@ -68,6 +71,7 @@ const C = {
 
 const NUM_FMT: Partial<Record<ReportColumnType, string>> = {
     money: '#,##0',
+    number: '#,##0',
     percent: '0%',
     date: 'dd/mm/yyyy',
     datetime: 'dd/mm/yyyy hh:mm',
@@ -75,11 +79,11 @@ const NUM_FMT: Partial<Record<ReportColumnType, string>> = {
 
 const H_ALIGN: Record<ReportColumnType, 'left' | 'center' | 'right'> = {
     index: 'center', text: 'left', longText: 'left', center: 'center',
-    money: 'right', percent: 'center', date: 'center', datetime: 'center',
+    money: 'right', number: 'center', percent: 'center', date: 'center', datetime: 'center',
 };
 
 const DEFAULT_WIDTH: Record<ReportColumnType, number> = {
-    index: 6, text: 18, longText: 40, center: 12, money: 18, percent: 10, date: 13, datetime: 17,
+    index: 6, text: 18, longText: 40, center: 12, money: 18, number: 10, percent: 10, date: 13, datetime: 17,
 };
 
 /**
@@ -109,6 +113,7 @@ function toNumber(value: ReportValue): number | null {
 function cellValue(type: ReportColumnType, raw: ReportValue): string | number | Date | null {
     switch (type) {
         case 'money': return toNumber(raw) ?? 0;
+        case 'number': return toNumber(raw);
         case 'percent': { const n = toNumber(raw); return n === null ? null : n / 100; }
         case 'date': return toDate(raw);
         case 'datetime': return toDateTime(raw);
@@ -119,6 +124,17 @@ function cellValue(type: ReportColumnType, raw: ReportValue): string | number | 
 /** Tên sheet: Excel cấm : \\ / ? * [ ] và giới hạn 31 ký tự */
 const safeSheetName = (name: string): string =>
     (name.replace(/[:\\/?*[\]]/g, '-').trim() || 'Sheet1').slice(0, 31);
+
+/** Tên sheet trùng làm Excel báo lỗi khi mở → thêm hậu tố (2), (3)… */
+function uniqueSheetName(name: string, used: Set<string>): string {
+    const base = safeSheetName(name);
+    if (!used.has(base)) return base;
+    for (let i = 2; ; i += 1) {
+        const suffix = ` (${i})`;
+        const candidate = `${base.slice(0, 31 - suffix.length)}${suffix}`;
+        if (!used.has(candidate)) return candidate;
+    }
+}
 
 function colLetter(n: number): string {
     let s = '';
@@ -131,15 +147,32 @@ function styleMergedLine(ws: Worksheet, rowNumber: number, lastCol: number, appl
     apply(ws.getCell(rowNumber, 1));
 }
 
-/** Dựng workbook từ spec. Nhận module ExcelJS từ ngoài để dùng được cả trong Node. */
-export function buildReportWorkbook<T>(ExcelJS: { Workbook: new () => Workbook }, spec: ReportSpec<T>): Workbook {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnySpec = ReportSpec<any>;
+
+/**
+ * Dựng workbook từ một hoặc nhiều spec (mỗi spec một sheet; spec không có dòng nào
+ * bị bỏ qua). Nhận module ExcelJS từ ngoài để dùng được cả trong Node.
+ */
+export function buildReportWorkbook(ExcelJS: { Workbook: new () => Workbook }, specs: AnySpec | AnySpec[]): Workbook {
     const wb = new ExcelJS.Workbook();
     wb.creator = 'VCM XDDD';
     wb.created = new Date();
+    const used = new Set<string>();
+    (Array.isArray(specs) ? specs : [specs])
+        .filter(spec => spec.items.length > 0)
+        .forEach(spec => {
+            const name = uniqueSheetName(spec.sheetName, used);
+            used.add(name);
+            addReportSheet(wb, spec, name);
+        });
+    return wb;
+}
 
+function addReportSheet<T>(wb: Workbook, spec: ReportSpec<T>, sheetName: string): void {
     const cols = spec.columns;
     const lastCol = cols.length;
-    const ws = wb.addWorksheet(safeSheetName(spec.sheetName), {
+    const ws = wb.addWorksheet(sheetName, {
         pageSetup: {
             paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0,
             margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.6, header: 0.3, footer: 0.3 },
@@ -202,12 +235,14 @@ export function buildReportWorkbook<T>(ExcelJS: { Workbook: new () => Workbook }
             const fmt = NUM_FMT[col.type];
             if (fmt) cell.numFmt = fmt;
             if (i % 2 === 1) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: C.zebra } };
+            const color = col.color?.(item);
+            if (color) cell.font = { size: 10, bold: true, color: { argb: argb(color) } };
         });
     });
     const lastData = header.number + spec.items.length;
 
     // ── Dòng tổng (công thức SUM, kèm kết quả tính sẵn để xem được cả khi chưa tính lại) ──
-    const totalCols = cols.map((c, i) => (c.total && c.type === 'money' ? i + 1 : 0)).filter(Boolean);
+    const totalCols = cols.map((c, i) => (c.total && (c.type === 'money' || c.type === 'number') ? i + 1 : 0)).filter(Boolean);
     if (spec.totalLabel && totalCols.length > 0 && spec.items.length > 0) {
         const values: (string | number | null)[] = cols.map(() => null);
         values[0] = spec.totalLabel;
@@ -238,14 +273,17 @@ export function buildReportWorkbook<T>(ExcelJS: { Workbook: new () => Workbook }
         ws.autoFilter = { from: { row: header.number, column: 1 }, to: { row: lastData, column: lastCol } };
     }
     ws.pageSetup.printTitlesRow = `${header.number}:${header.number}`;
-    return wb;
 }
 
-/** Xuất file. Trả false khi không có dòng nào — caller tự cảnh báo, không ghi file rỗng. */
-export async function exportReportExcel<T>(spec: ReportSpec<T>, fileName: string): Promise<boolean> {
-    if (spec.items.length === 0) return false;
+/**
+ * Xuất file (một hoặc nhiều sheet). Trả false khi không sheet nào có dòng —
+ * caller tự cảnh báo, không ghi file rỗng.
+ */
+export async function exportReportExcel(specs: AnySpec | AnySpec[], fileName: string): Promise<boolean> {
+    const list = Array.isArray(specs) ? specs : [specs];
+    if (list.every(spec => spec.items.length === 0)) return false;
     const ExcelJS = await import('exceljs');
-    const wb = buildReportWorkbook(ExcelJS, spec);
+    const wb = buildReportWorkbook(ExcelJS, list);
     const buffer = await wb.xlsx.writeBuffer();
     const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const url = URL.createObjectURL(blob);

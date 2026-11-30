@@ -1,15 +1,13 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Button, message } from 'antd';
 import { FileExcelOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
-import type { Department, MonthlyPlanItem, WeeklyPlan, WeeklyPlanItem } from '../../types';
+import type { Department, MonthlyPlanItem, WeeklyPlan } from '../../types';
 import { useMonthlyPlans, useWeeklyPlans } from '../../hooks/usePlans';
-import { exportExcelWorkbook } from '../../utils/excelExport';
-import type { ExcelSheetSpec } from '../../utils/excelExport';
-import { buildPlanHeaderRows, monthlyExportColumns, weeklyExportColumns } from './planExportColumns';
-import { DATE_FORMAT } from './planConstants';
+import { exportReportExcel } from '../../utils/reportExcel';
+import { monthlyPlanSheet, weeklyPlanSheet } from './planExportColumns';
 
 interface Props {
     department: Department;
@@ -44,35 +42,26 @@ const ExportMonthButton: React.FC<Props> = ({ department, selectedMonth }) => {
     const totalItems = monthlyItems.length
         + weekPlans.reduce((sum: number, p: WeeklyPlan) => sum + (p.items?.length || 0), 0);
 
-    const handleExport = () => {
+    const [exporting, setExporting] = useState(false);
+
+    const handleExport = async () => {
         const period = selectedMonth.format('MM/YYYY');
-
-        // Sheet rỗng được exportExcelWorkbook tự loại nên không cần kiểm ở đây
-        const monthSheet: ExcelSheetSpec<MonthlyPlanItem> = {
-            sheetName: t('plans.export.monthSheet'),
-            headerRows: buildPlanHeaderRows({ t, department, period, items: monthlyItems }),
-            columns: monthlyExportColumns(t),
-            items: monthlyItems,
-        };
-
-        const weekSheets: ExcelSheetSpec<WeeklyPlanItem>[] = weekPlans.map((plan: WeeklyPlan) => {
-            const items = plan.items || [];
-            const weekPeriod = `${dayjs(plan.weekStart).format(DATE_FORMAT)} - ${dayjs(plan.weekEnd).format(DATE_FORMAT)}`;
-            return {
-                sheetName: t('plans.export.weekSheet', { range: dayjs(plan.weekStart).format('DD-MM') }),
-                headerRows: buildPlanHeaderRows({ t, department, period: weekPeriod, items }),
-                columns: weeklyExportColumns(t),
-                items,
-            };
-        });
-
-        const ok = exportExcelWorkbook(
-            [monthSheet, ...weekSheets],
-            `KeHoach_${department}_${selectedMonth.format('MM_YYYY')}.xlsx`
-        );
-        message[ok ? 'success' : 'warning'](
-            ok ? t('common.exportSuccess') : t('plans.export.noData')
-        );
+        // Sheet rỗng được exportReportExcel tự loại nên không cần kiểm ở đây
+        const sheets = [
+            monthlyPlanSheet(t, department, period, monthlyItems),
+            ...weekPlans.map((plan: WeeklyPlan) =>
+                weeklyPlanSheet(t, department, plan.weekStart, plan.weekEnd, plan.items || [])),
+        ];
+        try {
+            setExporting(true);
+            const ok = await exportReportExcel(sheets, `KeHoach_${department}_${selectedMonth.format('MM_YYYY')}.xlsx`);
+            message[ok ? 'success' : 'warning'](ok ? t('common.exportSuccess') : t('plans.export.noData'));
+        } catch (error) {
+            console.error(error);
+            message.error(t('report.exportError'));
+        } finally {
+            setExporting(false);
+        }
     };
 
     return (
@@ -80,6 +69,7 @@ const ExportMonthButton: React.FC<Props> = ({ department, selectedMonth }) => {
             size="small"
             icon={<FileExcelOutlined />}
             disabled={totalItems === 0}
+            loading={exporting}
             onClick={handleExport}
         >
             {t('plans.export.exportMonth')}

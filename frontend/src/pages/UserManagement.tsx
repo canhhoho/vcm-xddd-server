@@ -37,6 +37,9 @@ import type { Position, User, UserRole, ModulePermission, ModuleAccess, Activity
 import type { ApiResponse } from '../services/api.interface';
 import { BRAND_COLORS } from '../styles/brandIdentity';
 import './UserManagement.css';
+import dayjs from 'dayjs';
+import { exportReportExcel } from '../utils/reportExcel';
+import type { ReportColumn } from '../utils/reportExcel';
 import { useFilterSync } from '../hooks/useFilterSync';
 import { VcmFilterBar } from '../components/VcmFilterBar';
 import { FilterChips } from '../components/FilterChips';
@@ -186,22 +189,6 @@ const CATEGORY_ALIAS: Record<string, string> = {
  * thành `positionId === 'ALL'` -> không khớp dòng nào -> bảng trắng trơn.
  */
 const noFilter = (v?: string) => !v || v === 'ALL';
-
-/**
- * SheetJS nạp bằng <script> từ CDN (index.html), không có package nên không có type.
- * Chỉ khai đúng hai hàm đang dùng, trả undefined khi script chưa tải xong.
- */
-type XlsxSheet = { '!cols'?: { wch: number }[] };
-type XlsxGlobal = {
-    utils: {
-        json_to_sheet: (rows: Record<string, unknown>[]) => XlsxSheet;
-        book_new: () => unknown;
-        book_append_sheet: (wb: unknown, ws: XlsxSheet, name: string) => void;
-    };
-    writeFile: (wb: unknown, fileName: string) => void;
-};
-
-const getXlsx = (): XlsxGlobal | undefined => (window as unknown as { XLSX?: XlsxGlobal }).XLSX;
 
 // Role tag colors
 const getRoleColor = (role?: UserRole | ModuleAccess) => {
@@ -427,64 +414,60 @@ const UserManagement: React.FC = () => {
     }, [permissionRows, usersById, searchText, selectedPosition, selectedCategory]);
 
     const exportActivities = async () => {
-        const dataToExport = filteredActivities.map((a: Activity) => ({
-            [t('users.activities.colTime')]: new Date(a.createdAt).toLocaleString('vi-VN'),
-            [t('users.activities.colUser')]: a.email,
-            [t('users.activities.colAction')]: a.action,
-            [t('users.activities.colDetail')]: a.description
-        }));
-
-        // Use global XLSX from CDN
-        const XLSX = getXlsx();
-        if (!XLSX) {
-            message.error(t('users.excelNotLoaded'));
-            return;
+        const columns: ReportColumn<Activity>[] = [
+            { header: t('common.index'), type: 'index' },
+            { header: t('users.activities.colTime'), type: 'datetime', value: a => a.createdAt },
+            { header: t('users.activities.colUser'), type: 'text', value: a => a.email, width: 28 },
+            { header: t('users.activities.colAction'), type: 'center', value: a => a.action, width: 16 },
+            { header: t('users.activities.colDetail'), type: 'longText', value: a => a.description, width: 60 },
+        ];
+        try {
+            const ok = await exportReportExcel({
+                sheetName: t('users.activities.exportSheetName'),
+                companyName: t('report.companyName'),
+                title: t('users.activities.exportTitle'),
+                infoLines: [
+                    [t('report.recordCount'), String(filteredActivities.length)],
+                    [t('report.exportedAt'), dayjs().format('DD/MM/YYYY HH:mm')],
+                ],
+                columns,
+                items: filteredActivities,
+            }, `${t('users.activities.exportFileName')}_${dayjs().format('YYYY-MM-DD')}.xlsx`);
+            if (!ok) message.warning(t('common.noData'));
+        } catch (error) {
+            console.error(error);
+            message.error(t('report.exportError'));
         }
-
-        const worksheet = XLSX.utils.json_to_sheet(dataToExport);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, t('users.activities.exportSheetName'));
-        XLSX.writeFile(workbook, `${t('users.activities.exportFileName')}.xlsx`);
     };
 
-    // Export Excel Handler
+    // Export Excel Handler — không xuất trường nhạy cảm (mật khẩu, quyền)
     const handleExportExcel = async () => {
-        // Prepare data for export (exclude sensitive fields)
-        const exportData = filteredUsers.map((u: User) => ({
-            [t('users.colPosition')]: u.positionName || '',
-            [t('users.colName')]: u.name || '',
-            [t('users.colEmail')]: u.email || '',
-            [t('users.colGroup')]: u.category || '',
-            [t('users.colDescription')]: u.description || '',
-        }));
-
-        // Use global XLSX from CDN
-        const XLSX = getXlsx();
-        if (!XLSX) {
-            message.error(t('users.excelNotLoaded'));
-            return;
-        }
-
-        // Create workbook and worksheet
-        const ws = XLSX.utils.json_to_sheet(exportData);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, t('users.usersSheetName'));
-
-        // Set column widths
-        ws['!cols'] = [
-            { wch: 20 }, // Chức danh
-            { wch: 25 }, // Họ tên
-            { wch: 25 }, // Email
-            { wch: 15 }, // Nhóm
-            { wch: 40 }, // Mô tả chi tiết
+        const columns: ReportColumn<User>[] = [
+            { header: t('common.index'), type: 'index' },
+            { header: t('users.colPosition'), type: 'text', value: u => u.positionName || '', width: 22 },
+            { header: t('users.colName'), type: 'text', value: u => u.name || '', width: 26 },
+            { header: t('users.colEmail'), type: 'text', value: u => u.email || '', width: 30 },
+            { header: t('users.colGroup'), type: 'center', value: u => u.category || '', width: 16 },
+            { header: t('users.colDescription'), type: 'longText', value: u => u.description || '', width: 42 },
         ];
-
-        // Generate filename with date
-        const fileName = `${t('users.export.usersFileName')}_${new Date().toISOString().slice(0, 10)}.xlsx`;
-
-        // Download file
-        XLSX.writeFile(wb, fileName);
-        message.success(t('users.exportSuccess', { total: filteredUsers.length }));
+        try {
+            const ok = await exportReportExcel({
+                sheetName: t('users.usersSheetName'),
+                companyName: t('report.companyName'),
+                title: t('users.export.usersTitle'),
+                infoLines: [
+                    [t('report.recordCount'), String(filteredUsers.length)],
+                    [t('report.exportedAt'), dayjs().format('DD/MM/YYYY HH:mm')],
+                ],
+                columns,
+                items: filteredUsers,
+            }, `${t('users.export.usersFileName')}_${dayjs().format('YYYY-MM-DD')}.xlsx`);
+            if (ok) message.success(t('users.exportSuccess', { total: filteredUsers.length }));
+            else message.warning(t('common.noData'));
+        } catch (error) {
+            console.error(error);
+            message.error(t('report.exportError'));
+        }
     };
 
     // User Handlers

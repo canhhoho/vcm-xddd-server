@@ -709,7 +709,9 @@
             "monthSheet": "Monthly Plan",
             "weekSheet": "Week {{range}}",
             "exportMonth": "Export whole month",
-            "noData": "No data to export"
+            "noData": "No data to export",
+            "monthTitle": "MONTHLY PLAN {{period}}",
+            "weekTitle": "WEEKLY PLAN {{period}}"
         }
     },
     "business": {
@@ -762,7 +764,9 @@
                 "HIGH": "High",
                 "MEDIUM": "Medium",
                 "LOW": "Low"
-            }
+            },
+            "exportTitle": "BUSINESS OPPORTUNITIES",
+            "exportSheetName": "Opportunities"
         }
     },
     "users": {
@@ -862,12 +866,14 @@
             "colAction": "Action",
             "colDetail": "Details",
             "exportFileName": "ActivityLog",
-            "exportSheetName": "ActivityLog"
+            "exportSheetName": "ActivityLog",
+            "exportTitle": "SYSTEM ACTIVITY LOG"
         },
         "export": {
             "users": "Users",
             "activities": "Activity Logs",
-            "usersFileName": "UserList"
+            "usersFileName": "UserList",
+            "usersTitle": "USER LIST"
         },
         "placeholders": {
             "fullName": "John Doe",
@@ -883,7 +889,6 @@
         },
         "addPosition": "Add position",
         "adminBypassHint": "The ADMIN role bypasses this whole matrix — this user has full access regardless of the columns below.",
-        "excelNotLoaded": "Excel library is not loaded yet. Please try again shortly.",
         "usersSheetName": "Users"
     },
     "common": {

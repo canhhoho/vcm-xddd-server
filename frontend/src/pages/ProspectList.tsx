@@ -12,8 +12,8 @@ import { apiService } from '../services/api';
 import { VcmFilterBar } from '../components/VcmFilterBar';
 import { VcmActionGroup } from '../components/VcmActionGroup';
 import type { Prospect, Province } from '../types';
-import { exportExcelSheet, excelDateCell } from '../utils/excelExport';
-import type { ExportColumn } from '../utils/excelExport';
+import { exportReportExcel } from '../utils/reportExcel';
+import type { ReportColumn } from '../utils/reportExcel';
 
 const { Option } = Select;
 
@@ -137,39 +137,49 @@ const ProspectList: React.FC<ProspectListProps> = ({ prospectType = 'B2B' }) => 
         }
     };
 
-    const handleExportExcel = () => {
+    const handleExportExcel = async () => {
         const branchCodeOf = (p: Prospect): string =>
             branches.find(br => br.id === p.branchId)?.code || p.branchCode || '';
 
-        const columns: ExportColumn<Prospect>[] = [
-            { header: t('business.prospects.no', '#'), value: (_, i) => i + 1, width: 6 },
-            { header: t('business.prospects.name'), value: p => p.name, width: 34 },
-            { header: t('business.prospects.client'), value: p => p.client, width: 26 },
-            { header: t('business.prospects.location'), value: p => p.location, width: 20 },
-            { header: t('business.prospects.branch'), value: p => branchCodeOf(p), width: 12 },
-            { header: t('business.prospects.estimatedValue'), value: p => p.estimatedValue || 0, width: 18 },
-            { header: t('business.prospects.contactPerson'), value: p => p.contactPerson, width: 20 },
-            { header: t('business.prospects.contactPhone', 'Phone'), value: p => p.contactPhone || '', width: 16 },
-            { header: t('business.prospects.source'), value: p => t(`business.prospects.sourceOptions.${p.source}`), width: 16 },
-            { header: t('business.prospects.priority'), value: p => t(`business.prospects.priorityOptions.${p.priority}`), width: 14 },
-            { header: t('business.prospects.status'), value: p => t(`business.prospects.statusOptions.${p.status}`), width: 16 },
-            // Ô ngày THẬT — ô text thì Excel không lọc/sắp xếp theo ngày được.
-            { header: t('business.prospects.contactDate'), value: p => excelDateCell(p.contactDate), width: 14 },
-            { header: t('business.prospects.expectedDate'), value: p => excelDateCell(p.expectedDate), width: 16 },
-            { header: t('business.prospects.note', 'Note'), value: p => p.note || '', width: 30 },
+        const columns: ReportColumn<Prospect>[] = [
+            { header: t('business.prospects.no', '#'), type: 'index' },
+            { header: t('business.prospects.name'), type: 'longText', value: p => p.name, width: 34 },
+            { header: t('business.prospects.client'), type: 'text', value: p => p.client, width: 24 },
+            { header: t('business.prospects.location'), type: 'text', value: p => p.location, width: 18 },
+            { header: t('business.prospects.branch'), type: 'center', value: p => branchCodeOf(p), width: 11 },
+            { header: t('business.prospects.estimatedValue'), type: 'money', value: p => p.estimatedValue || 0, total: true },
+            { header: t('business.prospects.contactPerson'), type: 'text', value: p => p.contactPerson, width: 20 },
+            { header: t('business.prospects.contactPhone', 'Phone'), type: 'text', value: p => p.contactPhone || '', width: 15 },
+            { header: t('business.prospects.source'), type: 'center', value: p => t(`business.prospects.sourceOptions.${p.source}`), width: 15 },
+            { header: t('business.prospects.priority'), type: 'center', value: p => t(`business.prospects.priorityOptions.${p.priority}`), width: 13 },
+            { header: t('business.prospects.status'), type: 'center', value: p => t(`business.prospects.statusOptions.${p.status}`), width: 15 },
+            { header: t('business.prospects.contactDate'), type: 'date', value: p => p.contactDate },
+            { header: t('business.prospects.expectedDate'), type: 'date', value: p => p.expectedDate },
+            { header: t('business.prospects.note', 'Note'), type: 'longText', value: p => p.note || '', width: 30 },
         ];
 
-        const ok = exportExcelSheet(
-            filteredData,
-            columns,
-            'Prospects',
-            // dayjs() theo giờ máy; new Date().toISOString() trước đây đóng dấu
-            // NGÀY HÔM QUA trong khoảng 00:00-06:30 giờ Myanmar.
-            `Prospects_${dayjs().format('YYYY-MM-DD')}.xlsx`
-        );
-        message[ok ? 'success' : 'warning'](
-            ok ? t('common.exportSuccess', 'Export successfully!') : t('common.noData')
-        );
+        try {
+            const ok = await exportReportExcel({
+                sheetName: t('business.prospects.exportSheetName'),
+                companyName: t('report.companyName'),
+                title: t('business.prospects.exportTitle'),
+                infoLines: [
+                    [t('report.recordCount'), String(filteredData.length)],
+                    [t('report.exportedAt'), dayjs().format('DD/MM/YYYY HH:mm')],
+                ],
+                columns,
+                items: filteredData,
+                totalLabel: t('report.total'),
+                // dayjs() theo giờ máy; new Date().toISOString() trước đây đóng dấu
+                // NGÀY HÔM QUA trong khoảng 00:00-06:30 giờ Myanmar.
+            }, `Prospects_${dayjs().format('YYYY-MM-DD')}.xlsx`);
+            message[ok ? 'success' : 'warning'](
+                ok ? t('common.exportSuccess', 'Export successfully!') : t('common.noData')
+            );
+        } catch (error) {
+            console.error(error);
+            message.error(t('report.exportError'));
+        }
     };
 
     const columns: ColumnsType<Prospect> = useMemo(() => [

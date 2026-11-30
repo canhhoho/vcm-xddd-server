@@ -2,7 +2,7 @@
  * workItemsExcel.ts
  * Đọc và ghi file Excel danh mục hạng mục công việc.
  *
- * Vì sao dùng ExcelJS chứ không phải `xlsx` như utils/excelExport.ts:
+ * Vì sao dùng ExcelJS (không dùng SheetJS `xlsx`):
  *  - GHI: SheetJS bản community KHÔNG ghi được style (màu nền, màu chữ, viền).
  *    File gửi chủ đầu tư cần tô cam dòng nhóm và chữ EN xanh như mẫu.
  *  - ĐỌC: ô song ngữ trong file mẫu là RICH TEXT (đoạn VI đen + đoạn EN xanh
@@ -10,7 +10,7 @@
  *    ExcelJS cho đọc từng đoạn, tách VI/EN theo màu chữ chính xác hơn hẳn.
  *
  * ExcelJS nặng (~800KB) nên mọi hàm ở đây đều import động, không để nó vào
- * bundle chính. Các trang khác giữ nguyên utils/excelExport.ts.
+ * bundle chính. Các báo cáo dạng danh sách dùng utils/reportExcel.ts.
  */
 import type { ProjectWorkItem, WorkItemSheetInput } from '../types';
 
@@ -399,7 +399,7 @@ const DATE_NUM_FMT = 'dd/mm/yyyy';
 /**
  * Ô NGÀY THẬT của Excel, không phải chuỗi — để chủ đầu tư lọc/sắp xếp theo ngày.
  * Dùng Date.UTC để không múi giờ nào chen vào làm lệch một ngày; cùng lý do đã
- * ghi ở excelDateCell trong utils/excelExport.ts.
+ * ghi ở toDate trong utils/reportExcel.ts.
  */
 function toExcelDate(value?: string | null): Date | null {
     if (!value) return null;

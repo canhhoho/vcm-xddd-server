@@ -23,7 +23,7 @@ export const normalizeId = (id: unknown): string => {
 };
 
 // `toCsvCell` từng nằm ở đây để bọc ô CSV an toàn (nhân đôi dấu nháy kép + chặn
-// CSV injection). Đã xoá khi export Hợp đồng/Hoá đơn chuyển sang .xlsx thật:
-// aoa_to_sheet sinh cell string trơ (muốn thành công thức phải có `cell.f`), nên
-// không còn rủi ro nào để chặn. Đừng dựng lại CSV — Excel sẽ đọc lại ngày tháng
-// theo vùng miền của máy và đảo ngày/tháng. Xem utils/excelExport.ts.
+// CSV injection). Đã xoá khi export chuyển sang .xlsx thật: ExcelJS ghi chuỗi
+// thành ô text trơ (muốn thành công thức phải truyền { formula }), nên không còn
+// rủi ro nào để chặn. Đừng dựng lại CSV — Excel sẽ đọc lại ngày tháng theo vùng
+// miền của máy và đảo ngày/tháng. Xem utils/reportExcel.ts.

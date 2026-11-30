@@ -709,7 +709,9 @@
             "monthSheet": "KH Thang",
             "weekSheet": "Tuan {{range}}",
             "exportMonth": "Xuất cả tháng",
-            "noData": "Không có dữ liệu để xuất"
+            "noData": "Không có dữ liệu để xuất",
+            "monthTitle": "KẾ HOẠCH THÁNG {{period}}",
+            "weekTitle": "KẾ HOẠCH TUẦN {{period}}"
         }
     },
     "business": {
@@ -762,7 +764,9 @@
                 "HIGH": "Cao",
                 "MEDIUM": "Trung bình",
                 "LOW": "Thấp"
-            }
+            },
+            "exportTitle": "DANH SÁCH CƠ HỘI KINH DOANH",
+            "exportSheetName": "Co hoi KD"
         }
     },
     "users": {
@@ -862,12 +866,14 @@
             "colAction": "Hành động",
             "colDetail": "Chi tiết",
             "exportFileName": "NhatKyHoatDong",
-            "exportSheetName": "NhatKyHoatDong"
+            "exportSheetName": "NhatKyHoatDong",
+            "exportTitle": "NHẬT KÝ HOẠT ĐỘNG HỆ THỐNG"
         },
         "export": {
             "users": "Người dùng",
             "activities": "Nhật ký hoạt động",
-            "usersFileName": "DanhSachNguoiDung"
+            "usersFileName": "DanhSachNguoiDung",
+            "usersTitle": "DANH SÁCH NGƯỜI DÙNG"
         },
         "placeholders": {
             "fullName": "Nguyễn Văn A",
@@ -883,7 +889,6 @@
         },
         "addPosition": "Thêm chức danh",
         "adminBypassHint": "Vai trò ADMIN bỏ qua toàn bộ ma trận quyền — người này có toàn quyền bất kể các cột bên dưới.",
-        "excelNotLoaded": "Thư viện Excel chưa được tải. Vui lòng thử lại sau.",
         "usersSheetName": "Người dùng"
     },
     "common": {

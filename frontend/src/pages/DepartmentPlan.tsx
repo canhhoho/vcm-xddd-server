@@ -22,8 +22,8 @@ import { useUsers } from '../hooks/useUsers';
 import { BRAND_COLORS } from '../styles/brandIdentity';
 import PlanFilterBar from '../components/plan/PlanFilterBar';
 import { usePlanFilters } from '../components/plan/usePlanFilters';
-import { exportExcelSheet } from '../utils/excelExport';
-import { buildPlanHeaderRows, weeklyExportColumns } from '../components/plan/planExportColumns';
+import { exportReportExcel } from '../utils/reportExcel';
+import { weeklyPlanSheet } from '../components/plan/planExportColumns';
 import { DATE_FORMAT, DATE_FORMAT_SHORT, WRAP } from '../components/plan/planConstants';
 import {
     AssigneeInput, ProgressSelect, SortOrderSelect, StatusSelect,
@@ -213,19 +213,18 @@ const DepartmentPlan: React.FC<DepartmentPlanProps> = ({ department, selectedMon
     };
 
     /** Xuất đúng những dòng đang hiển thị — không phải toàn bộ plan.items */
-    const handleExportExcel = (plan: WeeklyPlan) => {
+    const handleExportExcel = async (plan: WeeklyPlan) => {
         const items = filters.applyFilters(plan.items || []);
-        const period = `${dayjs(plan.weekStart).format(DATE_FORMAT)} - ${dayjs(plan.weekEnd).format(DATE_FORMAT)}`;
-        const ok = exportExcelSheet(
-            items,
-            weeklyExportColumns(t),
-            t('plans.export.weekSheet', { range: dayjs(plan.weekStart).format('DD-MM') }),
-            `WeeklyPlan_${department}_${dayjs(plan.weekStart).format('DD_MM_YYYY')}.xlsx`,
-            buildPlanHeaderRows({ t, department, period, items })
-        );
-        message[ok ? 'success' : 'warning'](
-            ok ? t('common.exportSuccess') : t('plans.export.noData')
-        );
+        try {
+            const ok = await exportReportExcel(
+                weeklyPlanSheet(t, department, plan.weekStart, plan.weekEnd, items),
+                `WeeklyPlan_${department}_${dayjs(plan.weekStart).format('DD_MM_YYYY')}.xlsx`
+            );
+            message[ok ? 'success' : 'warning'](ok ? t('common.exportSuccess') : t('plans.export.noData'));
+        } catch (error) {
+            console.error(error);
+            message.error(t('report.exportError'));
+        }
     };
 
     const isSaving = createWeeklyPlanItem.isPending || updateWeeklyPlanItem.isPending;
