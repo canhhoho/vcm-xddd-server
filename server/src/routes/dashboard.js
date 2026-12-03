@@ -71,16 +71,21 @@ router.get('/stats', async (req, res, next) => {
       // Quy về issued_date vì bảng invoices không có cột ngày thu tiền: con số này là
       // "đã thu được bao nhiêu trên các hoá đơn PHÁT HÀNH trong kỳ", không phải dòng
       // tiền thực tế của kỳ đó.
+      // `gross` = SUM(value), số ĐÃ GỒM THUẾ trên hoá đơn — làm chỉ tiêu cho thẻ Thu
+      // tiền. Phải cùng đơn vị với `payment` (cũng đã gồm thuế): so payment với
+      // value_before_tax thì hoá đơn thu đủ hiện 105% (thuế 5%).
       const ttYtd = await query(`
         SELECT EXTRACT(MONTH FROM issued_date)::int as m,
-               COALESCE(SUM(payment)/1000000, 0) as total
+               COALESCE(SUM(payment)/1000000, 0) as total,
+               COALESCE(SUM(value)/1000000, 0) as gross
         FROM invoices WHERE EXTRACT(YEAR FROM issued_date) = $1
         GROUP BY m
       `, [year]);
 
       // KPI: Thu tiền MTD
       const ttMtd = await query(`
-        SELECT COALESCE(SUM(payment), 0) as total
+        SELECT COALESCE(SUM(payment), 0) as total,
+               COALESCE(SUM(value), 0) as gross
         FROM invoices WHERE EXTRACT(YEAR FROM issued_date) = $1 AND EXTRACT(MONTH FROM issued_date) = $2
       `, [year, month]);
 
@@ -139,10 +144,13 @@ router.get('/stats', async (req, res, next) => {
       const nvActual = rollupMonths(nvYtd.rows).year;
       const dtActual = rollupMonths(dtYtd.rows).year;
       const ttActual = rollupMonths(ttYtd.rows).year;
+      // Chỉ tiêu Thu tiền: tổng giá trị hoá đơn GỒM THUẾ, cùng quy tắc làm tròn theo tháng
+      const ttTargetYtd = rollupMonths(ttYtd.rows.map(r => ({ m: r.m, total: r.gross }))).year;
 
       const nvMtdVal = round2(parseFloat(nvMtd.rows[0].total) / 1000000);
       const dtMtdValActual = round2(parseFloat(dtMtd.rows[0].total) / 1000000);
       const ttMtdValActual = round2(parseFloat(ttMtd.rows[0].total) / 1000000);
+      const ttTargetMtd = round2(parseFloat(ttMtd.rows[0].gross) / 1000000);
 
       // Monthly trend: nguồn việc
       const nvTrend = await query(`
@@ -403,8 +411,9 @@ router.get('/stats', async (req, res, next) => {
               mom: dtMom,
             },
             // Thu tiền KHÔNG lấy chỉ tiêu từ bảng targets. Chỉ tiêu của nó là
-            // doanh thu THỰC trong kỳ — tức tổng giá trị hoá đơn đã phát hành —
-            // còn số thực hiện là phần chủ đầu tư đã thanh toán trên chính những
+            // tổng giá trị hoá đơn đã phát hành trong kỳ, tính theo số ĐÃ GỒM THUẾ
+            // (invoices.value) — KHÔNG dùng doanh thu trước thuế của thẻ Doanh thu,
+            // vì payment là tiền thực thu, đã gồm thuế. Còn số thực hiện là phần chủ đầu tư đã thanh toán trên chính những
             // hoá đơn đó (invoices.payment). Nên tỷ lệ ở đây là TỶ LỆ THU HỒI
             // CÔNG NỢ, không phải mức hoàn thành một chỉ tiêu do người dùng nhập.
             // Hai vế cùng lọc theo issued_date nên luôn so trên cùng một tập hoá
@@ -413,10 +422,10 @@ router.get('/stats', async (req, res, next) => {
               value: round2(ttMtdValActual),
               valueYTD: round2(ttActual),
               valueAllTime: round2(parseFloat(ttAllTime.rows[0].total)),
-              target: dtMtdValActual,
-              targetYTD: dtActual,
-              achievedPct: pct1(ttMtdValActual, dtMtdValActual),
-              yearPct: pct1(ttActual, dtActual),
+              target: ttTargetMtd,
+              targetYTD: ttTargetYtd,
+              achievedPct: pct1(ttMtdValActual, ttTargetMtd),
+              yearPct: pct1(ttActual, ttTargetYtd),
               mom: ttMom,
             },
             duAn: { ...projectExecution, delayed: 0 },

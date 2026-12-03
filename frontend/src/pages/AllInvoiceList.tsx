@@ -523,7 +523,8 @@ const AllInvoiceList: React.FC = () => {
                 dataSource={filteredInvoices}
                 rowKey="id"
                 loading={loading}
-                scroll={{ x: 1400 }}
+                // y: khung cuộn dọc riêng cho bảng, dòng tiêu đề đứng yên khi cuộn
+                scroll={{ x: 1400, y: 'max(360px, calc(100vh - 380px))' }}
                 pagination={{
                     pageSize: 10,
                     showSizeChanger: true,

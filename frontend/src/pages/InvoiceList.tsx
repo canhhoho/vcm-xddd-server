@@ -356,6 +356,10 @@ const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, onStatsChange, on
                 loading={loading}
                 pagination={false}
                 size="middle"
+                // Khung cuộn dọc riêng, dòng tiêu đề đứng yên khi cuộn. Bảng nằm trong
+                // Modal chi tiết hợp đồng (phía trên còn thông tin hợp đồng) nên giới hạn
+                // theo cả số px lẫn chiều cao màn hình.
+                scroll={{ y: 'min(400px, 50vh)' }}
             />
 
             <Modal

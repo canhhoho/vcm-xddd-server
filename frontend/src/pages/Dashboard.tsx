@@ -417,7 +417,7 @@ const Dashboard: React.FC = () => {
                                 {viewMode !== 'ALL' && (
                                     <div style={{ textAlign: 'right' }}>
                                         <div style={{ fontSize: '10px', color: '#9CA3AF', textTransform: 'uppercase', fontWeight: 700, marginBottom: '2px' }}>{t('dashboard.target')} (Tr)</div>
-                                        <div style={{ fontSize: '22px', fontWeight: 900, color: '#111827', lineHeight: 1 }}>{(viewMode === 'YEAR' ? kpi.thuTien.targetYTD : kpi.thuTien.target)?.toLocaleString() || '-'}</div>
+                                        <div style={{ fontSize: '22px', fontWeight: 900, color: '#111827', lineHeight: 1 }}>{(viewMode === 'YEAR' ? kpi.thuTien.targetYTD : kpi.thuTien.target) ? (viewMode === 'YEAR' ? kpi.thuTien.targetYTD : kpi.thuTien.target)!.toLocaleString() : '-'}</div>
                                     </div>
                                 )}
                                 <div className="dash-kpi-icon" style={{ backgroundColor: '#00C853' }}>
