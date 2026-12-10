@@ -31,6 +31,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import { useQueryClient } from '@tanstack/react-query';
 import ContractDetailModal from './ContractDetailModal';
 import { isPreviewable, openAttachment, downloadAttachment } from '../utils/attachments';
+import { compareInvoicesNewestFirst } from '../utils/invoiceSort';
 
 const { Option } = Select;
 
@@ -229,10 +230,7 @@ const AllInvoiceList: React.FC = () => {
 
                 return matchSearch && matchContract && matchBranch && matchMonth && matchInstallment && matchProgress;
             })
-            .sort((a: Invoice, b: Invoice) => {
-                // Sort newest first by issuedDate
-                return dayjs(b.issuedDate).valueOf() - dayjs(a.issuedDate).valueOf();
-            });
+            .sort(compareInvoicesNewestFirst);
     }, [invoices, searchText, selectedContract, selectedBranch, selectedMonth, selectedInstallment, selectedProgress, branches]);
 
     const columns: ColumnsType<Invoice> = useMemo(() => [

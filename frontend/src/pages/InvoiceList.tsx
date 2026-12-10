@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 import { VcmActionGroup } from '../components/VcmActionGroup';
 import { BRAND_COLORS } from '../styles/brandIdentity';
 import { getAttachmentName, isPreviewable, openAttachment, downloadAttachment } from '../utils/attachments';
+import { compareInvoicesNewestFirst } from '../utils/invoiceSort';
 
 interface InvoiceListProps {
     contractId: string;
@@ -77,7 +78,8 @@ const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, onStatsChange, on
         try {
             const response = await apiService.getInvoices(contractId);
             if (response.success) {
-                const loadedInvoices = response.data ?? [];
+                // API trả cũ trước; hiển thị mới nhất lên đầu.
+                const loadedInvoices = [...(response.data ?? [])].sort(compareInvoicesNewestFirst);
                 setInvoices(loadedInvoices);
 
                 // Calculate stats
