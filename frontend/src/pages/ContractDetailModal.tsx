@@ -7,7 +7,6 @@ import {
     CheckCircleOutlined,
     ClockCircleOutlined,
     SyncOutlined,
-    FilePdfOutlined,
     DownloadOutlined,
     EyeOutlined,
     DeleteOutlined
@@ -18,6 +17,7 @@ import InvoiceList from './InvoiceList';
 import { useTranslation } from 'react-i18next';
 import { normalizeId } from '../utils/common';
 import { BRAND_COLORS } from '../styles/brandIdentity';
+import { AttachmentIcon } from '../components/AttachmentIcon';
 import { getAttachmentName, splitFileUrls, isPreviewable, openAttachment, downloadAttachment } from '../utils/attachments';
 import { useContractMutations } from '../hooks/useContracts';
 
@@ -172,7 +172,7 @@ const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
                                             return (
                                                 <div key={index} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 8px', borderRadius: 6, background: BRAND_COLORS.backgroundLight }}>
                                                     <Space size="small" style={{ flex: 1, minWidth: 0 }}>
-                                                        <FilePdfOutlined style={{ color: BRAND_COLORS.dangerText, fontSize: 15 }} />
+                                                        <AttachmentIcon url={url} fontSize={15} />
                                                         <a
                                                             href={url}
                                                             target="_blank"

@@ -12,7 +12,6 @@ import {
     SolutionOutlined,
     UserOutlined,
     PaperClipOutlined,
-    FilePdfOutlined,
     DownloadOutlined
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
@@ -23,6 +22,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import { useTranslation } from 'react-i18next';
 import { VcmActionGroup } from '../components/VcmActionGroup';
 import { BRAND_COLORS } from '../styles/brandIdentity';
+import { AttachmentIcon } from '../components/AttachmentIcon';
 import { getAttachmentName, isPreviewable, openAttachment, downloadAttachment } from '../utils/attachments';
 import { compareInvoicesNewestFirst } from '../utils/invoiceSort';
 
@@ -291,7 +291,7 @@ const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, onStatsChange, on
                                 <Tooltip title={getAttachmentName(url, index)} key={index}>
                                     <Button
                                         type="link"
-                                        icon={<FilePdfOutlined style={{ color: BRAND_COLORS.dangerText }} />}
+                                        icon={<AttachmentIcon url={url} />}
                                         onClick={() => isPreviewable(url) ? openAttachment(url) : downloadAttachment(url, index)}
                                         size="small"
                                     />
@@ -490,7 +490,7 @@ const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, onStatsChange, on
                                                 style={{ padding: '6px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
                                             >
                                                 <Space size="small" style={{ flex: 1, minWidth: 0 }}>
-                                                    <FilePdfOutlined style={{ color: BRAND_COLORS.dangerText, fontSize: 16 }} />
+                                                    <AttachmentIcon url={url} fontSize={16} />
                                                     <a
                                                         href={url}
                                                         target="_blank"

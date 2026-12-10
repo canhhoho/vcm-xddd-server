@@ -32,7 +32,6 @@ import {
     UploadOutlined,
     DownloadOutlined,
     DownOutlined,
-    FilePdfOutlined,
     EyeOutlined,
     DeleteOutlined,
 } from '@ant-design/icons';
@@ -58,6 +57,7 @@ import { normalizeId } from '../utils/common';
 import { exportReportExcel } from '../utils/reportExcel';
 import type { ReportColumn } from '../utils/reportExcel';
 import { BRAND_COLORS } from '../styles/brandIdentity';
+import { AttachmentIcon } from '../components/AttachmentIcon';
 import { getAttachmentName, isPreviewable, openAttachment, downloadAttachment } from '../utils/attachments';
 
 const { Option } = Select;
@@ -902,7 +902,7 @@ const Contracts: React.FC = () => {
                                                 style={{ padding: '6px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
                                             >
                                                 <Space size="small" style={{ flex: 1, minWidth: 0 }}>
-                                                    <FilePdfOutlined style={{ color: BRAND_COLORS.dangerText, fontSize: 16 }} />
+                                                    <AttachmentIcon url={url} fontSize={16} />
                                                     <a
                                                         href={url}
                                                         target="_blank"

@@ -66,6 +66,14 @@ export const BRAND_COLORS = {
     dangerText: '#FF4D4F',
     primarySoftBg: 'linear-gradient(135deg, #FFF7F7 0%, #FFF 100%)',
     primaryTint: '#FFFBFB',
+
+    // Icon file đính kèm — theo màu nhận diện quen thuộc của từng loại file
+    // để phân biệt PDF / Word / Excel ngay trong danh sách (xem AttachmentIcon).
+    filePdf: '#E11D2E',
+    fileWord: '#2B579A',
+    fileExcel: '#217346',
+    fileImage: '#F59E0B',
+    fileOther: '#6B7280',
 };
 
 // ============================================

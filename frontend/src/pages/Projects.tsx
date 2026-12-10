@@ -4,7 +4,6 @@ import {
     SearchOutlined,
     PlusOutlined,
     PaperClipOutlined,
-    FilePdfOutlined,
     CloseCircleOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
@@ -21,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { VcmFilterBar } from '../components/VcmFilterBar';
 import { ProjectCard } from '../components/ProjectCard';
 import { BRAND_COLORS } from '../styles/brandIdentity';
+import { AttachmentIcon } from '../components/AttachmentIcon';
 
 // React Query Hooks
 import { useProjects, useProjectMutations } from '../hooks/useProjects';
@@ -508,7 +508,7 @@ const Projects: React.FC = () => {
                                                 style={{ padding: '6px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
                                             >
                                                 <Space size="small" style={{ flex: 1, minWidth: 0 }}>
-                                                    <FilePdfOutlined style={{ color: BRAND_COLORS.dangerText, fontSize: 16 }} />
+                                                    <AttachmentIcon url={url} fontSize={16} />
                                                     <a
                                                         href={url}
                                                         target="_blank"
