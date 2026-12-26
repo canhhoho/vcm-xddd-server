@@ -13,7 +13,10 @@
         "logout": "Sign Out",
         "appTitle": "VCM SYSTEM",
         "appSubtitle": "Construction Management",
-        "footer": "Make by Canhhv1@viettel.com.vn",
+        "developedBy": "Developed by",
+        "collapseMenu": "Collapse menu",
+        "expandMenu": "Expand menu",
+        "updatedAt": "Updated at {{time}}",
         "businessMgmt": "Business Management"
     },
     "notifications": {

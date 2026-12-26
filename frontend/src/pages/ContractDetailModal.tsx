@@ -17,7 +17,6 @@ import InvoiceList from './InvoiceList';
 import { useTranslation } from 'react-i18next';
 import { normalizeId } from '../utils/common';
 import { BRAND_COLORS } from '../styles/brandIdentity';
-import { AttachmentIcon } from '../components/AttachmentIcon';
 import { AttachmentLink } from '../components/AttachmentLink';
 import { getAttachmentName, splitFileUrls, isPreviewable, openAttachment, downloadAttachment } from '../utils/attachments';
 import { useContractMutations } from '../hooks/useContracts';
@@ -178,11 +177,8 @@ const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
                                             const fileName = getAttachmentName(url, index);
                                             return (
                                                 <div key={index} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 8px', borderRadius: 6, background: BRAND_COLORS.backgroundLight }}>
-                                                    <Space size="small" style={{ flex: 1, minWidth: 0 }}>
-                                                        <AttachmentIcon url={url} fontSize={15} />
-                                                        <AttachmentLink url={url} index={index} style={{ maxWidth: 250, fontSize: 13 }} />
-                                                    </Space>
-                                                    <Space size={0}>
+                                                    <AttachmentLink url={url} index={index} fontSize={13} />
+                                                    <Space size={0} style={{ flexShrink: 0 }}>
                                                         {isPreviewable(url) && (
                                                             <Tooltip title={t('contracts.viewFile')}>
                                                                 <Button

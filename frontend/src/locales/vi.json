@@ -13,7 +13,10 @@
         "logout": "Đăng xuất",
         "appTitle": "VCM XDDD",
         "appSubtitle": "Quản lý xây dựng",
-        "footer": "Make by Canhhv1@viettel.com.vn",
+        "developedBy": "Phát triển bởi",
+        "collapseMenu": "Thu gọn menu",
+        "expandMenu": "Mở rộng menu",
+        "updatedAt": "Cập nhật lúc {{time}}",
         "businessMgmt": "Quản lý Kinh doanh"
     },
     "notifications": {

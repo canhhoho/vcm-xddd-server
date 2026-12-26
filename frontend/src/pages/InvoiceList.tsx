@@ -453,11 +453,8 @@ const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, appConfig }) => {
                                             <List.Item
                                                 style={{ padding: '6px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
                                             >
-                                                <Space size="small" style={{ flex: 1, minWidth: 0 }}>
-                                                    <AttachmentIcon url={url} fontSize={16} />
-                                                    <AttachmentLink url={url} index={index} style={{ maxWidth: 280 }} />
-                                                </Space>
-                                                <Space size={0}>
+                                                <AttachmentLink url={url} index={index} />
+                                                <Space size={0} style={{ flexShrink: 0 }}>
                                                     <Tooltip title={isPreviewable(url) ? t('contracts.viewFile') : t('common.download')}>
                                                         <Button
                                                             type="text"

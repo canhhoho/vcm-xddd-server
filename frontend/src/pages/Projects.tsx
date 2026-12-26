@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { Button, Input, Modal, Form, DatePicker, Select, message, Row, Col, List, AutoComplete, Upload, Tooltip, Space } from 'antd';
+import { Button, Input, Modal, Form, DatePicker, Select, message, Row, Col, List, AutoComplete, Upload, Tooltip } from 'antd';
 import {
     SearchOutlined,
     PlusOutlined,
@@ -20,7 +20,6 @@ import { useTranslation } from 'react-i18next';
 import { VcmFilterBar } from '../components/VcmFilterBar';
 import { ProjectCard } from '../components/ProjectCard';
 import { BRAND_COLORS } from '../styles/brandIdentity';
-import { AttachmentIcon } from '../components/AttachmentIcon';
 import { AttachmentLink } from '../components/AttachmentLink';
 
 // React Query Hooks
@@ -506,10 +505,7 @@ const Projects: React.FC = () => {
                                             <List.Item
                                                 style={{ padding: '6px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
                                             >
-                                                <Space size="small" style={{ flex: 1, minWidth: 0 }}>
-                                                    <AttachmentIcon url={url} fontSize={16} />
-                                                    <AttachmentLink url={url} index={index} style={{ maxWidth: 400 }} />
-                                                </Space>
+                                                <AttachmentLink url={url} index={index} />
                                                 <Tooltip title={t('common.delete')}>
                                                     <Button
                                                         type="text"

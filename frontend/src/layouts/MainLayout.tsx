@@ -18,6 +18,7 @@ import {
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import type { MenuProps } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
+import dayjs from 'dayjs';
 import { usePermissions } from '../hooks/usePermissions';
 import { APP_VERSION } from '../styles/brandIdentity';
 import { useTranslation } from 'react-i18next';
@@ -29,6 +30,10 @@ import './MainLayout.css';
 
 const { Header, Sider, Content } = Layout;
 const { useBreakpoint } = Grid;
+
+const DEVELOPER_CONTACT = 'Canhhv1@viettel.com.vn';
+// Ngày build tự đổi mỗi lần phát hành, kể cả khi quên tăng số version trong package.json.
+const BUILD_TIME = dayjs(__BUILD_TIME__);
 
 const MainLayout: React.FC = () => {
     const [collapsed, setCollapsed] = useState(false);
@@ -173,13 +178,27 @@ const MainLayout: React.FC = () => {
         if (isMobile) setMobileDrawerOpen(false);
     };
 
+    const versionInfo = (
+        <div className="version-info" title={t('layout.updatedAt', { time: BUILD_TIME.format('HH:mm DD/MM/YYYY') })}>
+            <span className="version-badge">v{APP_VERSION}</span>
+            <span className="version-date">{BUILD_TIME.format('DD/MM/YYYY')}</span>
+        </div>
+    );
+    const developerInfo = (
+        <div className="developer-info">
+            {t('layout.developedBy')}
+            <div className="developer-contact" title={DEVELOPER_CONTACT}>{DEVELOPER_CONTACT}</div>
+        </div>
+    );
+    const toggleLabel = t(collapsed ? 'layout.expandMenu' : 'layout.collapseMenu');
+
     return (
         <Layout style={{ minHeight: '100vh' }}>
             {!isMobile && (
                 <Sider
                     collapsible
                     collapsed={collapsed}
-                    onCollapse={setCollapsed}
+                    trigger={null}
                     width={180}
                     className="main-sider"
                 >
@@ -201,12 +220,22 @@ const MainLayout: React.FC = () => {
                         className="main-menu"
                     />
 
-                    {!collapsed && (
-                        <div className="sidebar-footer">
-                            <div className="sidebar-version">v{APP_VERSION}</div>
-                            <div className="sidebar-signature">{t('layout.footer')}</div>
+                    <div className={`sidebar-footer${collapsed ? ' collapsed' : ''}`}>
+                        <div className="sidebar-footer-row">
+                            {!collapsed && versionInfo}
+                            <Tooltip title={toggleLabel} placement="right">
+                                <Button
+                                    type="text"
+                                    size="small"
+                                    className="sidebar-toggle"
+                                    icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                                    aria-label={toggleLabel}
+                                    onClick={() => setCollapsed(prev => !prev)}
+                                />
+                            </Tooltip>
                         </div>
-                    )}
+                        {!collapsed && developerInfo}
+                    </div>
                 </Sider>
             )}
 
@@ -224,7 +253,7 @@ const MainLayout: React.FC = () => {
                 onClose={() => setMobileDrawerOpen(false)}
                 open={mobileDrawerOpen}
                 width={280}
-                styles={{ body: { padding: 0 } }}
+                styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column' } }}
             >
                 <Menu
                     mode="inline"
@@ -234,8 +263,8 @@ const MainLayout: React.FC = () => {
                     style={{ border: 'none' }}
                 />
                 <div className="drawer-footer">
-                    <div className="sidebar-version" style={{ color: '#111827' }}>v{APP_VERSION}</div>
-                    <div className="sidebar-signature" style={{ color: '#6B7280' }}>{t('layout.footer')}</div>
+                    {versionInfo}
+                    {developerInfo}
                 </div>
             </Drawer>
 
