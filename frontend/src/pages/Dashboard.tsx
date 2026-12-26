@@ -79,7 +79,6 @@ const Dashboard: React.FC = () => {
     // Derived State using useMemo
     const kpi = useMemo(() => stats?.kpi, [stats]);
     const businessStructure = useMemo(() => stats?.businessStructure, [stats]);
-    const projectExecution = useMemo(() => stats?.projectExecution, [stats]);
     // pipelineData/pipelineDataB2C của /dashboard/stats không còn dùng: hai thẻ phễu
     // tự gộp từ danh sách prospect để có bộ lọc kỳ riêng (SalesFunnelCard)
 
@@ -174,13 +173,21 @@ const Dashboard: React.FC = () => {
         );
     }
 
+    // Server không gửi số liệu của module người xem không có quyền -> ẩn luôn phần đó
+    const hiddenModules = stats?.hiddenModules || [];
+    const showContracts = !hiddenModules.includes('contracts');
+    const showProjects = !hiddenModules.includes('projects');
+    const showBusiness = !hiddenModules.includes('business');
+
     // Check if essential data is available after loading
-    if (!kpi || !businessStructure || !projectExecution) return null;
+    if (!kpi || (showProjects && !stats?.projectExecution) || (showContracts && !businessStructure)) return null;
 
     // Execution progress percent
+    const projectExecution = stats?.projectExecution || { total: 0, done: 0, inProgress: 0, waiting: 0 };
     const execDonePct = projectExecution.total > 0 ? Math.round((projectExecution.done / projectExecution.total) * 100) : 0;
     const execInProgressPct = projectExecution.total > 0 ? Math.round((projectExecution.inProgress / projectExecution.total) * 100) : 0;
     const execWaitingPct = projectExecution.total > 0 ? Math.round((projectExecution.waiting / projectExecution.total) * 100) : 0;
+    const kpiSpan = showProjects ? 6 : 8;
 
     const gridProgress = (val: number, total: number) => {
         return total > 0 ? Math.round((val / total) * 100) : 0;
@@ -262,7 +269,8 @@ const Dashboard: React.FC = () => {
                     <p>{t('dashboard.welcome')}, {userName}!</p>
                 </div>
                 <div className="dash-header-actions">
-                    <Segmented 
+                    {/* Bộ lọc kỳ chỉ tác động số liệu hợp đồng/hoá đơn */}
+                    {showContracts && <Segmented 
                         options={[
                             { label: t('dashboard.all'), value: 'ALL' },
                             { label: t('dashboard.year'), value: 'YEAR' },
@@ -271,8 +279,8 @@ const Dashboard: React.FC = () => {
                         value={viewMode}
                         onChange={handleModeChange}
                         style={{ marginRight: 8 }}
-                    />
-                    {viewMode === 'YEAR' && (
+                    />}
+                    {showContracts && viewMode === 'YEAR' && (
                         <Select
                             value={selectedYear}
                             onChange={onYearChange}
@@ -287,7 +295,7 @@ const Dashboard: React.FC = () => {
                         onClick={handleRefresh}
                         disabled={loading}
                     />
-                    {viewMode === 'MONTH' && (
+                    {showContracts && viewMode === 'MONTH' && (
                         <DatePicker
                             className="dash-date-picker"
                             value={targetDate}
@@ -300,10 +308,20 @@ const Dashboard: React.FC = () => {
                 </div>
             </div>
 
+            {hiddenModules.length > 0 && (
+                <Alert
+                    type="info"
+                    showIcon
+                    title={t('dashboard.modulesHidden', { modules: hiddenModules.map(m => t(`layout.${m}`)).join(', ') })}
+                    style={{ marginBottom: 20 }}
+                />
+            )}
+
             {/* ==================== ROW 1: KPI Cards ==================== */}
-            <Row gutter={[20, 20]} className="dash-row">
+            {(showContracts || showProjects) && <Row gutter={[20, 20]} className="dash-row">
+                {showContracts && <>
                 {/* KPI 1: Nguồn việc */}
-                <Col xs={24} sm={12} md={6} lg={6}>
+                <Col xs={24} sm={12} md={kpiSpan} lg={kpiSpan}>
                     <div className="dash-kpi-card">
                         <div className="dash-kpi-header">
                             <span className="dash-kpi-label">{t('dashboard.nguonViec')}</span>
@@ -356,7 +374,7 @@ const Dashboard: React.FC = () => {
                 </Col>
 
                 {/* KPI 2: Doanh thu */}
-                <Col xs={24} sm={12} md={6} lg={6}>
+                <Col xs={24} sm={12} md={kpiSpan} lg={kpiSpan}>
                     <div className="dash-kpi-card">
                         <div className="dash-kpi-header">
                             <span className="dash-kpi-label">{t('dashboard.doanhThu')}</span>
@@ -409,7 +427,7 @@ const Dashboard: React.FC = () => {
                 </Col>
 
                 {/* KPI 3: Thu tiền */}
-                <Col xs={24} sm={12} md={6} lg={6}>
+                <Col xs={24} sm={12} md={kpiSpan} lg={kpiSpan}>
                     <div className="dash-kpi-card">
                         <div className="dash-kpi-header">
                             <span className="dash-kpi-label">{t('dashboard.thuTien')}</span>
@@ -461,8 +479,10 @@ const Dashboard: React.FC = () => {
                     </div>
                 </Col>
 
+                </>}
+
                 {/* KPI 4: Dự án */}
-                <Col xs={24} sm={12} md={6} lg={6}>
+                {showProjects && <Col xs={24} sm={12} md={6} lg={6}>
                     <div className="dash-kpi-card">
                         <div className="dash-kpi-header">
                             <span className="dash-kpi-label">{t('dashboard.duAn')}</span>
@@ -482,9 +502,10 @@ const Dashboard: React.FC = () => {
                             <Progress percent={gridProgress(kpi.duAn.inProgress, kpi.duAn.total)} showInfo={false} strokeColor="#E11D2E" trailColor="#F5F5F5" size="small" />
                         </div>
                     </div>
-                </Col>
-            </Row>
+                </Col>}
+            </Row>}
 
+            {showContracts && <>
             {/* ==================== ROW 2: Monthly Trends (12 Months) ==================== */}
             <Row gutter={[16, 16]} className="dash-row">
                 {/* Left: Recent Activities (2/3 width) */}
@@ -531,8 +552,10 @@ const Dashboard: React.FC = () => {
                 </Col>
             </Row>
 
+            </>}
+
             {/* ==================== ROW 4: Activity Log & Sales Pipeline ==================== */}
-            <Row gutter={[20, 20]} className="dash-row">
+            {showBusiness && <Row gutter={[20, 20]} className="dash-row">
                 {/* Left: Sales Pipeline B2B (50% width) */}
                 <Col xs={24} lg={12}>
                     <SalesFunnelCard type="B2B" title={t('dashboard.salesFunnel')} />
@@ -542,12 +565,12 @@ const Dashboard: React.FC = () => {
                 <Col xs={24} lg={12}>
                     <SalesFunnelCard type="B2C" title={t('dashboard.salesFunnelB2C')} />
                 </Col>
-            </Row>
+            </Row>}
 
             {/* ==================== ROW 5: Structure & Execution ==================== */}
-            <Row gutter={[20, 20]} className="dash-row">
+            {(showContracts || showProjects) && <Row gutter={[20, 20]} className="dash-row">
                 {/* Donut: Business Structure */}
-                <Col xs={24} lg={14}>
+                {showContracts && <Col xs={24} lg={showProjects ? 14 : 24}>
                     <Card className="dash-chart-card" title={t('dashboard.businessStructure')}>
                         <Row gutter={[16, 16]}>
                             <Col xs={24} md={8}>
@@ -561,10 +584,10 @@ const Dashboard: React.FC = () => {
                             </Col>
                         </Row>
                     </Card>
-                </Col>
+                </Col>}
 
                 {/* Right: Project Execution */}
-                <Col xs={24} lg={10}>
+                {showProjects && <Col xs={24} lg={showContracts ? 10 : 24}>
                     <Card className="dash-chart-card" title={t('dashboard.projectExecution')}>
                         {/* Stacked progress bar */}
                         <div className="dash-exec-progress">
@@ -611,8 +634,8 @@ const Dashboard: React.FC = () => {
                             </Col>
                         </Row>
                     </Card>
-                </Col>
-            </Row>
+                </Col>}
+            </Row>}
         </div>
     );
 };

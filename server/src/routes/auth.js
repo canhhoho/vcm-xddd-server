@@ -6,6 +6,7 @@ const router = require('express').Router();
 const { query } = require('../config/database');
 const { v4: uuidv4 } = require('uuid');
 const SecurityService = require('../services/securityService');
+const { isLockedRole } = require('../services/accessLevels');
 
 async function logActivity(email, action, description) {
   try {
@@ -44,6 +45,11 @@ router.post('/login', async (req, res) => {
 
     if (!isValid) {
       return res.json({ success: false, error: 'Email hoặc mật khẩu không đúng' });
+    }
+
+    // Sau khi kiểm mật khẩu, để người ngoài không dò được tài khoản nào đang bị khoá.
+    if (isLockedRole(user.role)) {
+      return res.json({ success: false, error: 'Tài khoản đã bị khoá. Vui lòng liên hệ quản trị viên.' });
     }
 
     // Auto-migrate plain text password to hash

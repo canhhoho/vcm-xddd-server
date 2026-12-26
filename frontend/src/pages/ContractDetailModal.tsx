@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Modal, Tag, Row, Col, Divider, Progress, Tooltip, Descriptions, Card, Space, Button, Popconfirm, message } from 'antd';
 import {
     FileTextOutlined,
@@ -18,8 +18,11 @@ import { useTranslation } from 'react-i18next';
 import { normalizeId } from '../utils/common';
 import { BRAND_COLORS } from '../styles/brandIdentity';
 import { AttachmentIcon } from '../components/AttachmentIcon';
+import { AttachmentLink } from '../components/AttachmentLink';
 import { getAttachmentName, splitFileUrls, isPreviewable, openAttachment, downloadAttachment } from '../utils/attachments';
 import { useContractMutations } from '../hooks/useContracts';
+import { useContractInvoices } from '../hooks/useInvoices';
+import { saveErrorText } from '../utils/saveError';
 
 const DATE_FORMAT = 'DD/MM/YYYY';
 
@@ -32,7 +35,6 @@ interface ContractDetailModalProps {
     onCancel: () => void;
     provinces: Province[];
     appConfig?: any;
-    onContractUpdate?: () => void;
     /** Hiện nút xoá file đính kèm. Server vẫn kiểm quyền contracts=EDIT. */
     canEdit?: boolean;
 }
@@ -43,7 +45,6 @@ const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
     onCancel,
     provinces,
     appConfig,
-    onContractUpdate,
     canEdit = false
 }) => {
     // Mọi hook phải chạy ở mọi lần render — `contract` bắt đầu bằng null rồi mới có
@@ -51,25 +52,33 @@ const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
     // đổi giữa các lần render và React ném "Rendered fewer/more hooks than expected".
     const { t } = useTranslation();
 
-    const [stats, setStats] = useState({ totalInvoiced: 0, totalPaid: 0 });
+    // Cùng query với InvoiceList bên dưới nên chỉ có một request. Chưa tải được thì
+    // `invoices` là undefined và phần tài chính hiện "—", không hiện số 0 hay số của
+    // hợp đồng mở trước đó.
+    const { data: invoices } = useContractInvoices(contract?.id, visible);
     // `contract` là bản chụp lúc mở modal, không tự cập nhật sau khi xoá file.
     // Giữ danh sách hiện hành ở đây; null = chưa sửa gì, dùng của `contract`.
-    const [fileOverride, setFileOverride] = useState<{ id: string; urls: string[] } | null>(null);
+    // `version` đi kèm để xoá được file thứ hai liền sau file thứ nhất. `base` là phiên bản
+    // của `contract` lúc xoá: `contract` đã được nạp mới thì bản ghi đè hết hiệu lực.
+    const [fileOverride, setFileOverride] = useState<{ id: string; base?: string; urls: string[]; version?: string } | null>(null);
     const { updateContract } = useContractMutations();
-    // Đóng modal thì bỏ bản ghi đè: lần mở sau `contract` đã là dữ liệu mới từ list.
-    useEffect(() => { if (!visible) setFileOverride(null); }, [visible]);
 
-    const fileUrls = fileOverride && fileOverride.id === contract?.id
-        ? fileOverride.urls
-        : splitFileUrls(contract?.fileUrl);
+    const override = fileOverride?.id === contract?.id && fileOverride?.base === contract?.version ? fileOverride : null;
+    const fileUrls = override ? override.urls : splitFileUrls(contract?.fileUrl);
 
     const handleRemoveFile = async (url: string) => {
         if (!contract) return;
         const next = fileUrls.filter(u => u !== url);
         try {
-            const res = await updateContract.mutateAsync({ id: contract.id, data: { fileUrls: next.join('\n') } });
-            if (!res.success) throw new Error(res.error);
-            setFileOverride({ id: contract.id, urls: next });
+            const res = await updateContract.mutateAsync({
+                id: contract.id,
+                data: { fileUrls: next.join('\n'), version: override ? override.version : contract.version },
+            });
+            if (!res.success) {
+                message.error(saveErrorText(res, t, t('contracts.deleteFileError')));
+                return;
+            }
+            setFileOverride({ id: contract.id, base: contract.version, urls: next, version: res.data?.version });
             message.success(t('contracts.deleteFileSuccess'));
         } catch {
             message.error(t('contracts.deleteFileError'));
@@ -85,15 +94,13 @@ const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
         return branch?.code || branch?.name || id;
     };
 
-    // Chỉ cập nhật số liệu hiển thị. Việc invalidate cache danh sách hợp đồng
-    // chuyển sang onInvoiceMutated để không refetch sau mỗi lần chỉ đọc.
-    const handleStatsChange = (newStats: { totalInvoiced: number; totalPaid: number }) => {
-        setStats(newStats);
-    };
+    const totalInvoiced = invoices?.reduce((sum, inv) => sum + (inv.value || 0), 0);
+    const totalPaid = invoices?.reduce((sum, inv) => sum + (inv.paidAmount ?? 0), 0);
 
     const contractValue = contract?.value || 0;
-    const percentInvoiced = contractValue > 0 ? Math.round((stats.totalInvoiced / contractValue) * 100) : 0;
-    const percentPaid = contractValue > 0 ? Math.round((stats.totalPaid / contractValue) * 100) : 0;
+    const percentOf = (amount = 0) => contractValue > 0 ? Math.round((amount / contractValue) * 100) : 0;
+    const percentInvoiced = percentOf(totalInvoiced);
+    const percentPaid = percentOf(totalPaid);
 
     const getStatusTag = (status: string) => {
         switch (status) {
@@ -173,15 +180,7 @@ const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
                                                 <div key={index} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 8px', borderRadius: 6, background: BRAND_COLORS.backgroundLight }}>
                                                     <Space size="small" style={{ flex: 1, minWidth: 0 }}>
                                                         <AttachmentIcon url={url} fontSize={15} />
-                                                        <a
-                                                            href={url}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 250, fontSize: 13 }}
-                                                            title={fileName}
-                                                        >
-                                                            {fileName}
-                                                        </a>
+                                                        <AttachmentLink url={url} index={index} style={{ maxWidth: 250, fontSize: 13 }} />
                                                     </Space>
                                                     <Space size={0}>
                                                         {isPreviewable(url) && (
@@ -243,21 +242,21 @@ const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
                                     {contractValue.toLocaleString('vi-VN')} <span style={{ fontSize: 12, color: BRAND_COLORS.textMuted }}>MMK</span>
                                 </div>
                                 <div style={{ fontSize: 20, fontWeight: 700, color: BRAND_COLORS.actionEdit }}>
-                                    {percentInvoiced}%
+                                    {invoices ? `${percentInvoiced}%` : '—'}
                                 </div>
                             </div>
                         </div>
                         <div style={{ marginBottom: 8 }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
                                 <span style={{ fontSize: 13, color: BRAND_COLORS.textSecondary }}>{t('contracts.detailInvoiced')}</span>
-                                <span style={{ fontWeight: 600 }}>{stats.totalInvoiced.toLocaleString('vi-VN')}</span>
+                                <span style={{ fontWeight: 600 }}>{totalInvoiced?.toLocaleString('vi-VN') ?? '—'}</span>
                             </div>
                             <Progress percent={percentInvoiced} strokeColor={BRAND_COLORS.actionEdit} size="small" showInfo={false} />
                         </div>
                         <div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
                                 <span style={{ fontSize: 13, color: BRAND_COLORS.textSecondary }}>{t('contracts.detailPaid')}</span>
-                                <span style={{ fontWeight: 600, color: BRAND_COLORS.success }}>{stats.totalPaid.toLocaleString('vi-VN')}</span>
+                                <span style={{ fontWeight: 600, color: BRAND_COLORS.success }}>{totalPaid?.toLocaleString('vi-VN') ?? '—'}</span>
                             </div>
                             <Progress percent={percentPaid} strokeColor={BRAND_COLORS.success} size="small" showInfo={false} />
                         </div>
@@ -269,8 +268,6 @@ const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
 
             <InvoiceList
                 contractId={contract.id}
-                onStatsChange={handleStatsChange}
-                onInvoiceMutated={onContractUpdate}
                 appConfig={appConfig}
             />
 

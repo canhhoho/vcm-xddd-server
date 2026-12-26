@@ -69,6 +69,7 @@ export interface Contract {
     invoicedAmount?: number;
     createdAt: string;
     createdBy: string;
+    version?: string;   // phiên bản dòng, gửi lại khi sửa để server phát hiện ghi đè
 }
 
 export interface Project {
@@ -273,6 +274,8 @@ export interface DashboardStats {
         DONE: number;
     };
     projDelayed?: number;
+    /** Module người xem không có quyền: server KHÔNG gửi các trường của module đó (xem STATS_FIELDS ở server). */
+    hiddenModules?: ('contracts' | 'projects' | 'business')[];
     userName?: string;
     VERSION?: string;
 }
@@ -302,6 +305,7 @@ export interface Invoice {
     // trả về. Trạng thái thanh toán suy ra từ paidAmount so với value.
     createdAt: string;
     files?: string;
+    version?: string;    // phiên bản dòng, gửi lại khi sửa để server phát hiện ghi đè
     contractCode?: string;
     contractName?: string;
     branchCode?: string;

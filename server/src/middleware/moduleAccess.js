@@ -87,3 +87,4 @@ function moduleAccess(moduleName) {
 }
 
 module.exports = moduleAccess;
+module.exports.loadModulePermissions = loadModulePermissions;

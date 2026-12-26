@@ -402,6 +402,12 @@ export class GasApiService implements IApiService {
         return this.runGasFunction('uploadContractFiles', { data: files });
     }
 
+    // ==================== FILES ====================
+    async getFileLink(url: string) {
+        // GAS lưu file trên Google Drive, link tự mở được.
+        return { success: true, data: { url } };
+    }
+
     // ==================== INVOICES ====================
     async getAllInvoices() {
         return this.runGasFunction('getAllInvoices');

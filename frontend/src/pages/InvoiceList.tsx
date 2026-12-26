@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Table, Button, Space, Modal, Form, Input, InputNumber, DatePicker, message, Tooltip, Upload, List, AutoComplete, Popconfirm } from 'antd';
 import {
     PlusOutlined,
@@ -23,25 +23,26 @@ import { useTranslation } from 'react-i18next';
 import { VcmActionGroup } from '../components/VcmActionGroup';
 import { BRAND_COLORS } from '../styles/brandIdentity';
 import { AttachmentIcon } from '../components/AttachmentIcon';
+import { AttachmentLink } from '../components/AttachmentLink';
 import { getAttachmentName, isPreviewable, openAttachment, downloadAttachment } from '../utils/attachments';
 import { compareInvoicesNewestFirst } from '../utils/invoiceSort';
+import { saveErrorText } from '../utils/saveError';
+import { useContractInvoices } from '../hooks/useInvoices';
+import { useInvalidateContractData } from '../hooks/useContracts';
+import { MoneyInput } from '../components/MoneyInput';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 interface InvoiceListProps {
     contractId: string;
-    onStatsChange?: (stats: { totalInvoiced: number; totalPaid: number }) => void;
-    /**
-     * Chỉ gọi sau thao tác GHI (tạo/sửa/xoá hoá đơn), không gọi sau mỗi lần đọc.
-     * Trước đây component cha invalidate cache dựa vào onStatsChange — vốn chạy
-     * cả khi chỉ load danh sách — nên sinh vòng refetch thừa.
-     */
-    onInvoiceMutated?: () => void;
     appConfig?: any;
 }
 
-const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, onStatsChange, onInvoiceMutated, appConfig }) => {
+const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, appConfig }) => {
     const { t } = useTranslation();
-    const [invoices, setInvoices] = useState<Invoice[]>([]);
-    const [loading, setLoading] = useState(false);
+    const { data, isLoading, error, refetch, isFetching } = useContractInvoices(contractId);
+    const invalidateContractData = useInvalidateContractData();
+    // API trả cũ trước; hiển thị mới nhất lên đầu.
+    const invoices = useMemo(() => [...(data ?? [])].sort(compareInvoicesNewestFirst), [data]);
     const [modalVisible, setModalVisible] = useState(false);
     const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
     const [fileList, setFileList] = useState<any[]>([]);
@@ -65,36 +66,6 @@ const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, onStatsChange, on
         'EyeOutlined': <EyeOutlined />,
         'EditOutlined': <EditOutlined />,
         'DeleteOutlined': <DeleteOutlined />,
-    };
-
-    useEffect(() => {
-        if (contractId) {
-            loadInvoices();
-        }
-    }, [contractId]);
-
-    const loadInvoices = async () => {
-        setLoading(true);
-        try {
-            const response = await apiService.getInvoices(contractId);
-            if (response.success) {
-                // API trả cũ trước; hiển thị mới nhất lên đầu.
-                const loadedInvoices = [...(response.data ?? [])].sort(compareInvoicesNewestFirst);
-                setInvoices(loadedInvoices);
-
-                // Calculate stats
-                const totalInvoiced = loadedInvoices.reduce((sum: number, inv: Invoice) => sum + (inv.value || 0), 0);
-                const totalPaid = loadedInvoices.reduce((sum: number, inv: Invoice) => sum + (inv.paidAmount ?? 0), 0);
-
-                if (onStatsChange) {
-                    onStatsChange({ totalInvoiced, totalPaid });
-                }
-            }
-        } catch (error) {
-            message.error(t('invoices.loadError'));
-        } finally {
-            setLoading(false);
-        }
     };
 
     // Helper: parse file URLs from string (handles \n, \r\n, comma separators)
@@ -138,8 +109,7 @@ const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, onStatsChange, on
             const response = await apiService.deleteInvoice(id);
             if (response.success) {
                 message.success(t('invoices.deleteSuccess'));
-                loadInvoices();
-                onInvoiceMutated?.();
+                await invalidateContractData();
             } else {
                 message.error(response.error || t('invoices.deleteFailed'));
             }
@@ -202,25 +172,28 @@ const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, onStatsChange, on
                 ...values,
                 contractId,
                 issuedDate: values.issuedDate ? values.issuedDate.format('YYYY-MM-DD') : null,
-                files: finalFiles || undefined
+                // Gỡ hết file thì phải gửi '' — `undefined` bị JSON bỏ mất và server hiểu
+                // là "không đổi": báo thành công nhưng file vẫn còn.
+                files: finalFiles
             };
 
             let response;
             if (editingInvoice) {
-                response = await apiService.updateInvoice({ id: editingInvoice.id, ...data });
+                response = await apiService.updateInvoice({ id: editingInvoice.id, version: editingInvoice.version, ...data });
             } else {
                 response = await apiService.createInvoice(data);
             }
 
             if (response.success) {
+                await invalidateContractData();
                 message.success(editingInvoice ? t('invoices.updateSuccess') : t('invoices.createSuccess'));
                 setModalVisible(false);
                 setFileList([]);
                 setExistingFiles([]);
-                loadInvoices();
-                onInvoiceMutated?.();
             } else {
-                message.error(response.error || t('invoices.submitError'));
+                message.error(saveErrorText(response, t, t('invoices.submitError')));
+                // Bản đang sửa có thể đã cũ hoặc đã bị xoá → tải lại cho lần mở form sau.
+                await invalidateContractData();
             }
         } catch (error) {
             console.error('Submit Error:', error);
@@ -351,11 +324,14 @@ const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, onStatsChange, on
                 )}
             </div>
 
+            <LoadErrorAlert title={t('invoices.loadError')} error={error} onRetry={refetch} retrying={isFetching} />
+
             <Table
                 columns={columns}
                 dataSource={invoices}
+                locale={error ? { emptyText: '—' } : undefined} // tải lỗi thì không được nói "Trống"
                 rowKey="id"
-                loading={loading}
+                loading={isLoading}
                 pagination={false}
                 size="middle"
                 // Khung cuộn dọc riêng, dòng tiêu đề đứng yên khi cuộn. Bảng nằm trong
@@ -395,7 +371,10 @@ const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, onStatsChange, on
                     <Form.Item
                         name="installment"
                         label={t('invoices.formInstallment')}
-                        rules={[{ required: true, message: t('invoices.formInstallmentRequired') }]}
+                        rules={[
+                            { required: true, message: t('invoices.formInstallmentRequired') },
+                            { max: 100, message: t('invoices.formInstallmentMaxLength') }
+                        ]}
                     >
                         <AutoComplete
                             placeholder={t('invoices.formInstallmentPlaceholder')}
@@ -423,12 +402,7 @@ const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, onStatsChange, on
                         label={t('invoices.formValueBeforeTax')}
                         rules={[{ required: true, message: t('invoices.formValueBeforeTaxRequired') }]}
                     >
-                        <InputNumber
-                            style={{ width: '100%' }}
-                            min={0}
-                            formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                            parser={(value: any) => Number(value?.replace(/\$\s?|(,*)/g, '')) || 0}
-                        />
+                        <MoneyInput />
                     </Form.Item>
                     <Form.Item name="taxRate" label={t('invoices.formTaxRate')} initialValue={5}>
                         <InputNumber style={{ width: '100%' }} min={0} max={100} addonAfter="%" />
@@ -440,12 +414,7 @@ const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, onStatsChange, on
                             const after = Math.round(before * (1 + rate / 100) * 100) / 100;
                             return (
                                 <Form.Item label={t('invoices.formValueAfterTax')} tooltip={t('invoices.formValueAfterTaxTooltip')}>
-                                    <InputNumber
-                                        style={{ width: '100%' }}
-                                        disabled
-                                        value={after}
-                                        formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                                    />
+                                    <MoneyInput disabled value={after} />
                                 </Form.Item>
                             );
                         }}
@@ -455,14 +424,9 @@ const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, onStatsChange, on
                         label={t('invoices.formPaidAmount')}
                         tooltip={t('invoices.formPaidAmountTooltip')}
                         initialValue={0}
+                        rules={[{ required: true, message: t('invoices.formPaidAmountRequired') }]}
                     >
-                        <InputNumber
-                            style={{ width: '100%' }}
-                            min={0}
-                            formatter={value => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                            parser={(value: any) => Number(value?.replace(/\$\s?|(,*)/g, '')) || 0}
-                            placeholder={t('invoices.formPaidAmountPlaceholder')}
-                        />
+                        <MoneyInput placeholder={t('invoices.formPaidAmountPlaceholder')} />
                     </Form.Item>
                     <Form.Item
                         name="issuedDate"
@@ -491,15 +455,7 @@ const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, onStatsChange, on
                                             >
                                                 <Space size="small" style={{ flex: 1, minWidth: 0 }}>
                                                     <AttachmentIcon url={url} fontSize={16} />
-                                                    <a
-                                                        href={url}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 280 }}
-                                                        title={fileName}
-                                                    >
-                                                        {fileName}
-                                                    </a>
+                                                    <AttachmentLink url={url} index={index} style={{ maxWidth: 280 }} />
                                                 </Space>
                                                 <Space size={0}>
                                                     <Tooltip title={isPreviewable(url) ? t('contracts.viewFile') : t('common.download')}>

@@ -9,7 +9,7 @@ const { query } = require('../config/database');
 const { v4: uuidv4 } = require('uuid');
 const CacheService = require('../services/cacheService');
 const {
-  badRequest, conflict, assertDateRange, assertRequiredDate, assertRequiredText,
+  badRequest, conflict, staleRecord, assertDateRange, assertRequiredDate, assertRequiredText,
 } = require('./_planValidators');
 const { createUploader, removeUploadedFiles: removeFiles, removeDroppedFiles, toPublicUrls } = require('../middleware/fileUpload');
 const { toInvoice } = require('./invoices');
@@ -56,7 +56,7 @@ router.get('/', async (req, res, next) => {
   try {
     const data = await CacheService.getOrSet('CONTRACTS_LIST', async () => {
       const result = await query(`
-        SELECT c.*, b.name as branch_name, b.code as branch_code,
+        SELECT c.*, c.xmin::text as version, b.name as branch_name, b.code as branch_code,
                COALESCE(inv.total_invoiced, 0) as total_invoiced
         FROM contracts c
         LEFT JOIN branches b ON c.branch_id = b.id
@@ -101,6 +101,8 @@ router.get('/', async (req, res, next) => {
           progress,
           createdAt: r.created_at,
           createdBy: r.created_by || '',
+          // Phiên bản dòng; PUT phải gửi lại đúng giá trị này. Xem staleRecord().
+          version: r.version,
         };
       });
 
@@ -156,7 +158,7 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// PUT /contracts/:id
+// PUT /contracts/:id — body bắt buộc có `version` lấy từ GET /contracts
 router.put('/:id', async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -166,6 +168,24 @@ router.put('/:id', async (req, res, next) => {
     if (d.name !== undefined) assertRequiredText(d.name, 'name', 1000);
     if (d.startDate !== undefined && d.endDate !== undefined) {
       assertDateRange(d.startDate, d.endDate, 'startDate', 'endDate');
+    }
+
+    const cur = await query(
+      `SELECT value, value_before_tax, tax_rate, file_urls, xmin::text AS version
+       FROM contracts WHERE id = $1`, [id]
+    );
+    if (cur.rowCount === 0) {
+      const err = new Error('Contract not found');
+      err.statusCode = 404;
+      throw err;
+    }
+    const current = cur.rows[0];
+    // Thiếu `version` cũng bị từ chối: tab trình duyệt mở từ trước khi nâng cấp
+    // không gửi trường này và chính nó là nơi giữ dữ liệu cũ lâu nhất.
+    if (d.version !== current.version) {
+      // Danh sách trong cache có thể chính là bản cũ → xoá để lần tải lại ra bản mới.
+      CacheService.clear(['CONTRACTS_LIST']);
+      throw staleRecord();
     }
 
     if (d.code !== undefined) {
@@ -198,19 +218,10 @@ router.put('/:id', async (req, res, next) => {
       }
     }
 
-    // Ba cột tiền đi chung một cụm. Phải đọc bản ghi hiện tại trước: sửa riêng
-    // thuế suất thì value_before_tax giữ nguyên còn `value` phải tính lại theo
-    // suất mới — không có bản ghi cũ thì không biết lấy gì mà nhân.
+    // Ba cột tiền đi chung một cụm, tính từ bản ghi hiện tại: sửa riêng thuế suất
+    // thì value_before_tax giữ nguyên còn `value` phải tính lại theo suất mới.
     if (d.valueBeforeTax !== undefined || d.taxRate !== undefined || d.value !== undefined) {
-      const cur = await query(
-        'SELECT value, value_before_tax, tax_rate FROM contracts WHERE id = $1', [id]
-      );
-      if (cur.rowCount === 0) {
-        const err = new Error('Contract not found');
-        err.statusCode = 404;
-        throw err;
-      }
-      const amounts = resolveAmounts(d, cur.rows[0]);
+      const amounts = resolveAmounts(d, current);
       fields.push(`value = $${idx}`);            values.push(amounts.value);          idx++;
       fields.push(`value_before_tax = $${idx}`); values.push(amounts.valueBeforeTax); idx++;
       fields.push(`tax_rate = $${idx}`);         values.push(amounts.taxRate);        idx++;
@@ -218,28 +229,27 @@ router.put('/:id', async (req, res, next) => {
 
     if (fields.length === 0) throw badRequest('No fields to update');
 
-    // Đọc danh sách file cũ để dọn những file người dùng đã gỡ khỏi hợp đồng
-    // (bấm xoá vì tải nhầm). Không dọn thì file mồ côi nằm trên đĩa mãi mãi.
-    let oldFileUrls = null;
-    if (d.fileUrls !== undefined) {
-      const old = await query('SELECT file_urls FROM contracts WHERE id = $1', [id]);
-      if (old.rowCount > 0) oldFileUrls = old.rows[0].file_urls || '';
-    }
-
-    values.push(id);
-    const result = await query(`UPDATE contracts SET ${fields.join(', ')} WHERE id = $${idx}`, values);
+    // So lại `xmin` ngay trong UPDATE: hai request cùng qua được bước kiểm ở trên
+    // thì chỉ một request ghi được, request kia khớp 0 dòng.
+    values.push(id, current.version);
+    const result = await query(
+      `UPDATE contracts SET ${fields.join(', ')}
+       WHERE id = $${idx} AND xmin::text = $${idx + 1}
+       RETURNING xmin::text AS version`, values
+    );
     if (result.rowCount === 0) {
-      const err = new Error('Contract not found');
-      err.statusCode = 404;
-      throw err;
+      CacheService.clear(['CONTRACTS_LIST']);
+      throw staleRecord();
     }
 
-    if (oldFileUrls) removeDroppedFiles(oldFileUrls, d.fileUrls, UPLOAD_SUBDIR);
+    // Dọn những file người dùng đã gỡ khỏi hợp đồng (bấm xoá vì tải nhầm). Không
+    // dọn thì file mồ côi nằm trên đĩa mãi mãi.
+    if (d.fileUrls !== undefined) removeDroppedFiles(current.file_urls, d.fileUrls, UPLOAD_SUBDIR);
 
     await logActivity(req.user?.email || '', 'CONTRACT_UPDATE', `Updated contract ${id}`);
     CacheService.clear(['CONTRACTS_LIST']); CacheService.invalidateDashboard();
 
-    res.json({ success: true });
+    res.json({ success: true, data: { version: result.rows[0].version } });
   } catch (err) {
     next(err);
   }
@@ -307,7 +317,7 @@ router.get('/:contractId/invoices', async (req, res, next) => {
   try {
     const { contractId } = req.params;
     const result = await query(
-      'SELECT * FROM invoices WHERE contract_id = $1 ORDER BY created_at ASC',
+      'SELECT *, xmin::text AS version FROM invoices WHERE contract_id = $1 ORDER BY created_at ASC',
       [contractId]
     );
     // Dùng chung mapper của invoices.js để hai đường không lệch nhau.

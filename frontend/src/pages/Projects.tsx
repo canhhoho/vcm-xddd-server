@@ -21,12 +21,12 @@ import { VcmFilterBar } from '../components/VcmFilterBar';
 import { ProjectCard } from '../components/ProjectCard';
 import { BRAND_COLORS } from '../styles/brandIdentity';
 import { AttachmentIcon } from '../components/AttachmentIcon';
+import { AttachmentLink } from '../components/AttachmentLink';
 
 // React Query Hooks
 import { useProjects, useProjectMutations } from '../hooks/useProjects';
 import { useContracts } from '../hooks/useContracts';
 import { useAppConfig } from '../hooks/useAppConfig';
-import { getAttachmentName } from '../utils/attachments';
 
 const { Option } = Select;
 
@@ -502,22 +502,13 @@ const Projects: React.FC = () => {
                                     bordered
                                     dataSource={existingFiles}
                                     renderItem={(url: string, index: number) => {
-                                        const fileName = getAttachmentName(url, index);
                                         return (
                                             <List.Item
                                                 style={{ padding: '6px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
                                             >
                                                 <Space size="small" style={{ flex: 1, minWidth: 0 }}>
                                                     <AttachmentIcon url={url} fontSize={16} />
-                                                    <a
-                                                        href={url}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 400 }}
-                                                        title={fileName}
-                                                    >
-                                                        {fileName}
-                                                    </a>
+                                                    <AttachmentLink url={url} index={index} style={{ maxWidth: 400 }} />
                                                 </Space>
                                                 <Tooltip title={t('common.delete')}>
                                                     <Button

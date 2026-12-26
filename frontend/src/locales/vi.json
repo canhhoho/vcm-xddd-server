@@ -44,6 +44,7 @@
         "hoursAgo": "{{count}} giờ trước"
     },
     "dashboard": {
+        "modulesHidden": "Dashboard chỉ hiển thị phần bạn được xem. Tài khoản của bạn chưa có quyền: {{modules}}.",
         "title": "Dashboard Điều hành",
         "welcome": "Xin chào",
         "overview": "Tổng quan hôm nay",
@@ -325,7 +326,9 @@
         "formPaidAmount": "Số tiền thanh toán (MMK)",
         "formPaidAmountTooltip": "Nhập giá trị thanh toán. Để 0 nếu chưa thanh toán.",
         "formPaidAmountPlaceholder": "Nhập giá trị thanh toán",
+        "formPaidAmountRequired": "Vui lòng nhập số tiền hợp lệ. Chưa thanh toán thì nhập 0.",
         "formInvoiceNumberMaxLength": "Số hóa đơn không được vượt quá 500 ký tự",
+        "formInstallmentMaxLength": "Đợt thanh toán không được vượt quá 100 ký tự",
         "retention": "Bảo lãnh",
         "existingFiles": "File đã đính kèm:",
         "exportInvoiceNumber": "Mã hóa đơn",
@@ -922,6 +925,9 @@
         "export": "Xuất",
         "import": "Nhập",
         "refresh": "Làm mới",
+        "retry": "Thử lại",
+        "fileOpenError": "Không mở được file này. File có thể đã bị xoá hoặc bạn không có quyền xem.",
+        "staleRecord": "Bản ghi này vừa được người khác sửa nên chưa lưu được. Hãy đóng cửa sổ này, mở lại để xem bản mới rồi sửa lại.",
         "back": "Quay lại",
         "close": "Đóng",
         "yes": "Có",

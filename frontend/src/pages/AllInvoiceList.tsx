@@ -25,13 +25,16 @@ import { VcmFilterBar } from '../components/VcmFilterBar';
 import { FilterChips } from '../components/FilterChips';
 import { VcmActionGroup } from '../components/VcmActionGroup';
 import { useFilterSync, useFilterSyncDate } from '../hooks/useFilterSync';
-import { useContracts, CONTRACT_KEYS } from '../hooks/useContracts';
+import { useContracts, useInvalidateContractData } from '../hooks/useContracts';
+import { useAllInvoices } from '../hooks/useInvoices';
 import { useAppConfig } from '../hooks/useAppConfig';
 import { usePermissions } from '../hooks/usePermissions';
-import { useQueryClient } from '@tanstack/react-query';
 import ContractDetailModal from './ContractDetailModal';
 import { isPreviewable, openAttachment, downloadAttachment } from '../utils/attachments';
 import { compareInvoicesNewestFirst } from '../utils/invoiceSort';
+import { saveErrorText } from '../utils/saveError';
+import { MoneyInput } from '../components/MoneyInput';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 const { Option } = Select;
 
@@ -46,12 +49,14 @@ const AllInvoiceList: React.FC = () => {
     const { permissions, isAdmin } = usePermissions();
     const canView = isAdmin || permissions.contracts === 'VIEW' || permissions.contracts === 'EDIT';
 
-    const queryClient = useQueryClient();
+    const invalidateContractData = useInvalidateContractData();
     const { data: contracts = [] } = useContracts(canView);
     const { data: appConfig } = useAppConfig(canView);
 
-    const [invoices, setInvoices] = useState<Invoice[]>([]);
-    const [loading, setLoading] = useState(false);
+    // Tab này vẫn mount khi người dùng sang tab Hợp đồng, nên phải dùng query để
+    // hoá đơn tạo ở modal chi tiết tự hiện ra đây.
+    const { data: invoices = [], isLoading, error, refetch, isFetching } = useAllInvoices(canView);
+    const [saving, setSaving] = useState(false);
     const [branches, setBranches] = useState<Province[]>([]);
 
     // Contract Detail Modal
@@ -84,24 +89,6 @@ const AllInvoiceList: React.FC = () => {
         }
     }, [appConfig]);
 
-    useEffect(() => {
-        loadInvoices();
-    }, []);
-
-    const loadInvoices = async () => {
-        setLoading(true);
-        try {
-            const response = await apiService.getAllInvoices();
-            if (response.success) {
-                setInvoices(response.data ?? []);
-            }
-        } catch (error) {
-            console.error('Failed to load invoices:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     // Modal dùng destroyOnHidden nên Form CHƯA mount lúc modal còn đóng: gọi
     // form.setFieldsValue() ở đây sẽ mất sạch giá trị và antd cảnh báo "Instance
     // created by useForm is not connected to any Form element" — form sửa mở lên
@@ -124,22 +111,30 @@ const AllInvoiceList: React.FC = () => {
 
     const handleEditSubmit = async (values: any) => {
         if (!editingInvoice) return;
+        setSaving(true);
         try {
             const payload = {
                 id: editingInvoice.id,
+                version: editingInvoice.version,
                 ...values,
                 issuedDate: values.issuedDate?.format('YYYY-MM-DD'),
             };
             const res = await apiService.updateInvoice(payload);
             if (res.success) {
+                await invalidateContractData();
                 message.success(t('invoices.updateSuccess'));
                 setEditModalVisible(false);
                 setEditingInvoice(null);
                 form.resetFields();
-                loadInvoices();
+            } else {
+                message.error(saveErrorText(res, t, t('invoices.submitError')));
+                // Bản đang sửa có thể đã cũ hoặc đã bị xoá → tải lại cho lần mở form sau.
+                await invalidateContractData();
             }
         } catch {
             message.error(t('invoices.submitError'));
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -516,11 +511,14 @@ const AllInvoiceList: React.FC = () => {
                 <FilterChips filters={activeFilters} onClearAll={clearAllFilters} />
             </div>
 
+            <LoadErrorAlert title={t('invoices.loadError')} error={error} onRetry={refetch} retrying={isFetching} />
+
             <Table
                 columns={columns}
                 dataSource={filteredInvoices}
+                locale={error ? { emptyText: '—' } : undefined} // tải lỗi thì không được nói "Trống"
                 rowKey="id"
-                loading={loading}
+                loading={isLoading}
                 // y: khung cuộn dọc riêng cho bảng, dòng tiêu đề đứng yên khi cuộn
                 scroll={{ x: 1400, y: 'max(360px, calc(100vh - 380px))' }}
                 pagination={{
@@ -535,16 +533,17 @@ const AllInvoiceList: React.FC = () => {
                 open={editModalVisible}
                 onCancel={() => { setEditModalVisible(false); setEditingInvoice(null); form.resetFields(); }}
                 onOk={() => form.submit()}
+                confirmLoading={saving}
                 okText={t('common.save')}
                 cancelText={t('common.cancel')}
                 destroyOnHidden
                 afterOpenChange={(open) => { if (open && pendingValues) form.setFieldsValue(pendingValues); }}
             >
                 <Form form={form} layout="vertical" onFinish={handleEditSubmit}>
-                    <Form.Item name="invoiceNumber" label={t('invoices.formInvoiceNumber')} rules={[{ required: true, message: t('invoices.formInvoiceNumberRequired') }]}>
+                    <Form.Item name="invoiceNumber" label={t('invoices.formInvoiceNumber')} rules={[{ required: true, message: t('invoices.formInvoiceNumberRequired') }, { max: 500, message: t('invoices.formInvoiceNumberMaxLength') }]}>
                         <Input placeholder={t('invoices.formInvoiceNumberPlaceholder')} />
                     </Form.Item>
-                    <Form.Item name="installment" label={t('invoices.formInstallment')} rules={[{ required: true, message: t('invoices.formInstallmentRequired') }]}>
+                    <Form.Item name="installment" label={t('invoices.formInstallment')} rules={[{ required: true, message: t('invoices.formInstallmentRequired') }, { max: 100, message: t('invoices.formInstallmentMaxLength') }]}>
                         <AutoComplete
                             placeholder={t('invoices.formInstallmentPlaceholder')}
                             options={[
@@ -567,7 +566,7 @@ const AllInvoiceList: React.FC = () => {
                         trong form values và không được gửi lên; server tự tính lại từ
                         valueBeforeTax × (1 + taxRate/100). Xem routes/_taxAmounts.js. */}
                     <Form.Item name="valueBeforeTax" label={t('invoices.formValueBeforeTax')} rules={[{ required: true, message: t('invoices.formValueBeforeTaxRequired') }]}>
-                        <InputNumber style={{ width: '100%' }} min={0} formatter={v => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} parser={(v: any) => Number(v?.replace(/\$\s?|(,*)/g, '')) || 0} />
+                        <MoneyInput />
                     </Form.Item>
                     <Form.Item name="taxRate" label={t('invoices.formTaxRate')} initialValue={5}>
                         <InputNumber style={{ width: '100%' }} min={0} max={100} addonAfter="%" />
@@ -579,13 +578,13 @@ const AllInvoiceList: React.FC = () => {
                             const after = Math.round(before * (1 + rate / 100) * 100) / 100;
                             return (
                                 <Form.Item label={t('invoices.formValueAfterTax')} tooltip={t('invoices.formValueAfterTaxTooltip')}>
-                                    <InputNumber style={{ width: '100%' }} disabled value={after} formatter={v => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} />
+                                    <MoneyInput disabled value={after} />
                                 </Form.Item>
                             );
                         }}
                     </Form.Item>
-                    <Form.Item name="paidAmount" label={t('invoices.formPaidAmount')} tooltip={t('invoices.formPaidAmountTooltip')} initialValue={0}>
-                        <InputNumber style={{ width: '100%' }} min={0} formatter={v => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} parser={(v: any) => Number(v?.replace(/\$\s?|(,*)/g, '')) || 0} />
+                    <Form.Item name="paidAmount" label={t('invoices.formPaidAmount')} tooltip={t('invoices.formPaidAmountTooltip')} initialValue={0} rules={[{ required: true, message: t('invoices.formPaidAmountRequired') }]}>
+                        <MoneyInput />
                     </Form.Item>
                     <Form.Item name="issuedDate" label={t('invoices.formIssuedDate')} rules={[{ required: true, message: t('invoices.formIssuedDateRequired') }]}>
                         <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" placeholder={t('common.selectDate')} />
@@ -599,10 +598,6 @@ const AllInvoiceList: React.FC = () => {
                 onCancel={() => setDetailVisible(false)}
                 provinces={branches}
                 appConfig={appConfig}
-                onContractUpdate={() => {
-                    queryClient.invalidateQueries({ queryKey: CONTRACT_KEYS.list() });
-                    loadInvoices();
-                }}
             />
         </Card>
     );

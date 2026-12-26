@@ -23,7 +23,9 @@ function errorHandler(err, req, res, _next) {
     success: false,
     error: isInternal && process.env.NODE_ENV === 'production'
       ? 'Internal Server Error'
-      : message
+      : message,
+    // Mã do app tự đặt (vd STALE_RECORD). KHÔNG trả err.code: đó là mã của PostgreSQL.
+    ...(err.clientCode ? { code: err.clientCode } : {})
   });
 }
 

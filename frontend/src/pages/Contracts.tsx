@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import {
     Card,
     Table,
@@ -46,18 +45,22 @@ import ContractDetailModal from './ContractDetailModal';
 import AllInvoiceList from './AllInvoiceList';
 import { useFilterSync, useFilterSyncDate } from '../hooks/useFilterSync';
 import { usePermissions } from '../hooks/usePermissions';
-import { useContracts, useContractMutations, CONTRACT_KEYS } from '../hooks/useContracts';
+import { useContracts, useContractMutations, useRefetchStaleContractData } from '../hooks/useContracts';
 import { useAppConfig } from '../hooks/useAppConfig';
 
 import { FilterChips } from '../components/FilterChips';
 import { useTranslation } from 'react-i18next';
 import { VcmFilterBar } from '../components/VcmFilterBar';
 import { VcmActionGroup } from '../components/VcmActionGroup';
+import { MoneyInput } from '../components/MoneyInput';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 import { normalizeId } from '../utils/common';
+import { saveErrorText } from '../utils/saveError';
 import { exportReportExcel } from '../utils/reportExcel';
 import type { ReportColumn } from '../utils/reportExcel';
 import { BRAND_COLORS } from '../styles/brandIdentity';
 import { AttachmentIcon } from '../components/AttachmentIcon';
+import { AttachmentLink } from '../components/AttachmentLink';
 import { getAttachmentName, isPreviewable, openAttachment, downloadAttachment } from '../utils/attachments';
 
 const { Option } = Select;
@@ -75,15 +78,17 @@ const Contracts: React.FC = () => {
     const canEdit = isAdmin || permissions.contracts === 'EDIT';
     const canView = isAdmin || permissions.contracts === 'VIEW' || permissions.contracts === 'EDIT';
 
-    const queryClient = useQueryClient();
-
     // Tab state synced with URL
     const [activeTab, setActiveTab] = useFilterSync('tab', 'contracts');
 
     // React Query Hooks
-    const { data: contracts = [], isLoading: isLoadingContracts } = useContracts(canView);
+    const {
+        data: contracts = [], isLoading: isLoadingContracts,
+        error: contractsError, refetch: refetchContracts, isFetching: isFetchingContracts,
+    } = useContracts(canView);
     const { data: appConfig } = useAppConfig(canView);
     const { createContract, updateContract, deleteContract } = useContractMutations();
+    const refetchStaleData = useRefetchStaleContractData();
 
     // Derived State
     const [branches, setBranches] = useState<Province[]>([]);
@@ -243,6 +248,9 @@ const Contracts: React.FC = () => {
                 startDate: values.startDate ? values.startDate.format('YYYY-MM-DD') : null,
                 endDate: values.endDate ? values.endDate.format('YYYY-MM-DD') : null,
                 fileUrls: finalFileUrls,
+                // Form gửi lại MỌI trường từ bản đã nạp → server phải biết đó là bản nào,
+                // nếu không sẽ ghi đè số liệu và xoá file người khác vừa thêm.
+                ...(editingContract ? { version: editingContract.version } : {}),
             };
 
             const onSuccess = (res: any) => {
@@ -250,7 +258,7 @@ const Contracts: React.FC = () => {
                     message.success(editingContract ? t('contracts.updateSuccess') : t('contracts.createSuccess'));
                     setModalVisible(false);
                 } else {
-                    message.error(res.error || t('contracts.submitError'));
+                    message.error(saveErrorText(res, t, t('contracts.submitError')));
                 }
                 setSubmitting(false);
             };
@@ -629,7 +637,7 @@ const Contracts: React.FC = () => {
 
             <Tabs
                 activeKey={activeTab}
-                onChange={setActiveTab}
+                onChange={(key) => { setActiveTab(key); refetchStaleData(); }}
                 items={[
                     {
                         key: 'contracts',
@@ -693,9 +701,17 @@ const Contracts: React.FC = () => {
                     <FilterChips filters={activeFilters} onClearAll={clearAllFilters} />
                 </div>
 
+                <LoadErrorAlert
+                    title={t('contracts.loadError')}
+                    error={contractsError}
+                    onRetry={refetchContracts}
+                    retrying={isFetchingContracts}
+                />
+
                 <Table
                     columns={columns}
                     dataSource={filteredContracts}
+                    locale={contractsError ? { emptyText: '—' } : undefined} // tải lỗi thì không được nói "Trống"
                     rowKey="id"
                     loading={loading}
                     // y: khung cuộn dọc riêng cho bảng, dòng tiêu đề đứng yên khi cuộn
@@ -797,12 +813,7 @@ const Contracts: React.FC = () => {
                                 label={t('contracts.formValueBeforeTax')}
                                 rules={[{ required: true, message: t('contracts.formValueBeforeTaxRequired') }]}
                             >
-                                <InputNumber
-                                    style={{ width: '100%' }}
-                                    min={0}
-                                    formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                                    placeholder="1,000,000"
-                                />
+                                <MoneyInput placeholder="1,000,000" />
                             </Form.Item>
                         </Col>
                         <Col span={6}>
@@ -818,12 +829,7 @@ const Contracts: React.FC = () => {
                                     const after = Math.round(before * (1 + rate / 100) * 100) / 100;
                                     return (
                                         <Form.Item label={t('contracts.formValueAfterTax')} tooltip={t('contracts.formValueAfterTaxTooltip')}>
-                                            <InputNumber
-                                                style={{ width: '100%' }}
-                                                disabled
-                                                value={after}
-                                                formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                                            />
+                                            <MoneyInput disabled value={after} />
                                         </Form.Item>
                                     );
                                 }}
@@ -903,15 +909,7 @@ const Contracts: React.FC = () => {
                                             >
                                                 <Space size="small" style={{ flex: 1, minWidth: 0 }}>
                                                     <AttachmentIcon url={url} fontSize={16} />
-                                                    <a
-                                                        href={url}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 350 }}
-                                                        title={fileName}
-                                                    >
-                                                        {fileName}
-                                                    </a>
+                                                    <AttachmentLink url={url} index={index} style={{ maxWidth: 350 }} />
                                                 </Space>
                                                 <Space size={0}>
                                                     <Tooltip title={isPreviewable(url) ? t('contracts.viewFile') : t('common.download')}>
@@ -974,7 +972,6 @@ const Contracts: React.FC = () => {
                 onCancel={() => setDetailVisible(false)}
                 provinces={branches}
                 appConfig={appConfig}
-                onContractUpdate={() => queryClient.invalidateQueries({ queryKey: CONTRACT_KEYS.list() })}
                 canEdit={canEdit}
             />
         </div>

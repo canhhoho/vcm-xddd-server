@@ -20,6 +20,22 @@ function conflict(message) {
   return err;
 }
 
+/**
+ * Bản ghi đã bị người khác sửa sau khi client nạp nó → 409.
+ *
+ * `version` là `xmin` của PostgreSQL: đổi sau MỌI lần UPDATE dòng đó, có sẵn ở mọi
+ * bảng nên không cần thêm cột. Form gửi lại toàn bộ trường (kể cả danh sách file)
+ * từ bản đã nạp, nên thiếu phép so này thì người lưu sau âm thầm ghi đè số liệu
+ * và xoá hẳn file của người lưu trước.
+ *
+ * `clientCode` ra tới client (xem errorHandler) để UI hiện thông báo đúng ngôn ngữ.
+ */
+function staleRecord() {
+  const err = conflict('This record was changed by someone else. Reload it and try again.');
+  err.clientCode = 'STALE_RECORD';
+  return err;
+}
+
 function forbidden(message) {
   const err = new Error(message);
   err.statusCode = 403;
@@ -136,6 +152,7 @@ module.exports = {
   PLAN_STATUSES,
   badRequest,
   conflict,
+  staleRecord,
   forbidden,
   assertTitle,
   assertRequiredText,

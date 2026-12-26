@@ -10,6 +10,8 @@ const morgan = require('morgan');
 const path = require('path');
 
 const authMiddleware = require('./middleware/auth');
+const accountGuard = require('./middleware/accountGuard');
+const uploadTicket = require('./middleware/uploadTicket');
 const errorHandler = require('./middleware/errorHandler');
 const planAccess = require('./middleware/planAccess');
 const moduleAccess = require('./middleware/moduleAccess');
@@ -43,6 +45,7 @@ const projectLogRoutes = require('./routes/projectLogs');
 const projectWorkItemRoutes = require('./routes/projectWorkItems');
 const collaboratorRoutes = require('./routes/collaborators');
 const partnerRoutes = require('./routes/partners');
+const fileRoutes = require('./routes/files');
 
 const app = express();
 
@@ -67,7 +70,7 @@ if (process.env.NODE_ENV !== 'test') {
   app.use(morgan('short'));
 }
 
-// Serve uploaded files.
+// Serve uploaded files. Chỉ mở được bằng link có vé từ POST /api/files/link.
 // nosniff + attachment: file người dùng tải lên nằm cùng origin với app, nếu để
 // trình duyệt tự đoán kiểu và render inline thì một file .html/.svg độc hại sẽ
 // chạy script đọc được localStorage (nơi chứa JWT).
@@ -75,12 +78,14 @@ if (process.env.NODE_ENV !== 'test') {
 // chạy script trên origin của app (SVG/HTML đã bị fileUpload chặn ngay từ lúc tải
 // lên), nên nút "Xem" trên UI mở được file thay vì luôn bị ép tải xuống.
 const INLINE_EXT = new Set(['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.gif']);
-app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads'), {
+app.use('/uploads', uploadTicket, express.static(path.join(__dirname, '..', 'uploads'), {
   setHeaders: (res, filePath) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     const ext = path.extname(filePath).toLowerCase();
     const name = originalNameFromStored(path.basename(filePath));
-    const type = INLINE_EXT.has(ext) ? 'inline' : 'attachment';
+    const type = INLINE_EXT.has(ext) && !res.req.query.download ? 'inline' : 'attachment';
+    // File cần quyền mới xem được: không cho proxy/cache dùng chung giữ lại.
+    res.setHeader('Cache-Control', 'private, no-cache');
     // filename* (RFC 5987) cho tên tiếng Việt; filename ASCII làm dự phòng.
     const ascii = name.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
     res.setHeader('Content-Disposition',
@@ -89,7 +94,7 @@ app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads'), {
 }));
 
 // ==================== AUTH MIDDLEWARE ====================
-app.use('/api', authMiddleware);
+app.use('/api', authMiddleware, accountGuard);
 
 // ==================== ROUTES ====================
 app.get('/api/ping', (req, res) => res.json({ success: true, message: 'pong', time: new Date().toISOString() }));
@@ -141,6 +146,8 @@ app.use('/api/project-logs', moduleAccess('projects'), projectLogRoutes);
 app.use('/api/project-work-items', projectMemberAccess(), projectWorkItemRoutes);
 app.use('/api/collaborators', moduleAccess('branches'), collaboratorRoutes);
 app.use('/api/partners', moduleAccess('branches'), partnerRoutes);
+// Mỗi file thuộc một module khác nhau nên việc kiểm quyền nằm trong chính route.
+app.use('/api/files', fileRoutes);
 
 // ==================== ERROR HANDLER ====================
 app.use(errorHandler);

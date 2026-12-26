@@ -8,6 +8,37 @@ const CacheService = require('../services/cacheService');
 const APP_CONFIG = require('../config');
 const { loadTargetIndex, getGeneralTarget, listTargets } = require('./_targetLookup');
 const { round2, rollupMonths, rollupMonthsFlat } = require('./_monthlyRollup');
+const moduleAccess = require('../middleware/moduleAccess');
+const { canRead } = require('../services/accessLevels');
+
+const { loadModulePermissions } = moduleAccess;
+
+/**
+ * Trường nào của /stats thuộc quyền module nào. Áp cho MỌI người xem, kể cả ADMIN: thêm số
+ * liệu mới mà quên khai ở đây thì không ai thấy (lộ ra ngay), thay vì ai cũng thấy.
+ */
+const STATS_FIELDS = {
+  contracts: {
+    kpi: ['nguonViec', 'doanhThu', 'thuTien'],
+    top: ['nguonViecTrend', 'doanhThuTrend', 'branchBreakdown', 'businessStructure', 'totalContracts', 'totalValue'],
+  },
+  projects: { kpi: ['duAn'], top: ['projectExecution'] },
+  business: { kpi: [], top: ['pipelineData', 'pipelineDataB2C'] },
+};
+
+/** Tạo object mới, không sửa `data` — nó là bản cache dùng chung cho mọi người. */
+function visibleStats(data, canSee) {
+  const out = { kpi: {}, VERSION: data.VERSION, hiddenModules: [] };
+  for (const [moduleName, fields] of Object.entries(STATS_FIELDS)) {
+    if (!canSee(moduleName)) {
+      out.hiddenModules.push(moduleName);
+      continue;
+    }
+    fields.kpi.forEach(k => { out.kpi[k] = data.kpi[k]; });
+    fields.top.forEach(k => { out[k] = data[k]; });
+  }
+  return out;
+}
 
 // GET /dashboard/stats
 router.get('/stats', async (req, res, next) => {
@@ -446,14 +477,16 @@ router.get('/stats', async (req, res, next) => {
       };
     }, CacheService.TTL.SHORT);
 
-    res.json(data);
+    const { isAdmin, byModule } = await loadModulePermissions(req);
+    res.json({ success: true, data: visibleStats(data.data, m => isAdmin || canRead(byModule[m])) });
   } catch (err) {
     next(err);
   }
 });
 
+// Hai route dưới chỉ phục vụ cột "Thực hiện" của trang Chỉ tiêu -> cùng quyền `targets`.
 // GET /dashboard/branch-performance
-router.get('/branch-performance', async (req, res, next) => {
+router.get('/branch-performance', moduleAccess('targets'), async (req, res, next) => {
   try {
     const { year } = req.query;
     const y = year || new Date().getFullYear();
@@ -490,7 +523,7 @@ router.get('/branch-performance', async (req, res, next) => {
 });
 
 // GET /dashboard/general-performance
-router.get('/general-performance', async (req, res, next) => {
+router.get('/general-performance', moduleAccess('targets'), async (req, res, next) => {
   try {
     const { year } = req.query;
     const y = year || new Date().getFullYear();

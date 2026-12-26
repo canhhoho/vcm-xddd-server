@@ -65,7 +65,7 @@ export class RestApiService implements IApiService {
             return response.data;
         } catch (error: any) {
             const message = error.response?.data?.error || error.response?.data?.message || error.message || 'Network Error';
-            return { success: false, error: message };
+            return { success: false, error: message, code: error.response?.data?.code };
         }
     }
 
@@ -134,6 +134,15 @@ export class RestApiService implements IApiService {
             const message = error.response?.data?.error || error.message || 'Upload failed';
             return { success: false, error: message };
         }
+    }
+
+    // ==================== FILES ====================
+    async getFileLink(url: string): Promise<ApiResponse<{ url: string }>> {
+        const res = await this.request<{ url: string }>('POST', '/files/link', { url });
+        if (!res.success || !res.data) return res;
+        // /uploads nằm ngang hàng với /api: dev là http://localhost:3001, production là cùng origin.
+        const root = (this.http.defaults.baseURL || '').replace(/\/api\/?$/, '');
+        return { ...res, data: { url: root + res.data.url } };
     }
 
     // ==================== INVOICES ====================

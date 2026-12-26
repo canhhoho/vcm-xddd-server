@@ -39,6 +39,8 @@ export interface ContractInput {
     fileUrls?: string;
     note?: string;
     investor?: string;
+    /** Bắt buộc khi SỬA: `version` của bản đã nạp. Server trả 409 nếu bản ghi đã đổi. */
+    version?: string;
 }
 
 /**
@@ -53,7 +55,10 @@ export interface InvoiceInput {
     value?: number;
     paidAmount?: number;
     issuedDate?: string | null;
+    /** Danh sách file còn giữ. Gỡ hết thì gửi '' — `undefined` nghĩa là "không đổi". */
     files?: string;
+    /** Bắt buộc khi SỬA: `version` của bản đã nạp. Server trả 409 nếu bản ghi đã đổi. */
+    version?: string;
 }
 
 // ==================== PROJECT / TASK PAYLOADS ====================
@@ -183,6 +188,8 @@ export interface ApiResponse<T = any> {
     success: boolean;
     data?: T;
     error?: string;
+    /** Mã lỗi do server đặt để UI phân biệt được, vd 'STALE_RECORD' (409). */
+    code?: string;
     message?: string;
     // Allow additional properties for backward compatibility with GAS responses
     // (e.g., response.token, response.user, response.urls)
@@ -203,15 +210,19 @@ export interface IApiService {
     // ==================== CONTRACTS ====================
     getContracts(filters?: ContractQuery): Promise<ApiResponse<Contract[]>>;
     createContract(data: ContractInput): Promise<ApiResponse<{ id: string }>>;
-    updateContract(id: string, data: ContractInput): Promise<ApiResponse>;
+    updateContract(id: string, data: ContractInput): Promise<ApiResponse<{ version: string }>>;
     deleteContract(id: string): Promise<ApiResponse>;
     uploadContractFiles(files: File[]): Promise<ApiResponse<{ urls: string[] }>>;
+
+    // ==================== FILES ====================
+    /** Đổi URL "/uploads/..." lưu trong DB lấy link mở được trong vài phút. */
+    getFileLink(url: string): Promise<ApiResponse<{ url: string }>>;
 
     // ==================== INVOICES ====================
     getAllInvoices(): Promise<ApiResponse<Invoice[]>>;
     getInvoices(contractId: string): Promise<ApiResponse<Invoice[]>>;
     createInvoice(data: InvoiceInput): Promise<ApiResponse<{ id: string }>>;
-    updateInvoice(data: InvoiceInput & { id: string }): Promise<ApiResponse>;
+    updateInvoice(data: InvoiceInput & { id: string }): Promise<ApiResponse<{ version: string }>>;
     deleteInvoice(id: string): Promise<ApiResponse>;
 
     // ==================== PROJECTS ====================

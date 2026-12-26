@@ -9,7 +9,7 @@ const router = require('express').Router();
 const { query } = require('../config/database');
 const { v4: uuidv4 } = require('uuid');
 const CacheService = require('../services/cacheService');
-const { badRequest, assertRequiredDate, assertNonNegative } = require('./_planValidators');
+const { badRequest, staleRecord, assertRequiredDate, assertNonNegative } = require('./_planValidators');
 const { resolveAmounts, DEFAULT_TAX_RATE } = require('./_taxAmounts');
 const { removeUploadedFiles, removeDroppedFiles } = require('../middleware/fileUpload');
 
@@ -42,6 +42,8 @@ function toInvoice(r) {
     paidAmount: r.payment !== null && r.payment !== undefined ? parseFloat(r.payment) : null,
     createdAt: r.created_at,
     files: r.files || '',
+    // Phiên bản dòng; PUT phải gửi lại đúng giá trị này. Xem staleRecord().
+    version: r.version,
     // joined fields
     contractCode: r.contract_code || '',
     contractName: r.contract_name || '',
@@ -53,7 +55,7 @@ function toInvoice(r) {
 router.get('/', async (req, res, next) => {
   try {
     const result = await query(`
-      SELECT i.*, c.code as contract_code, c.name as contract_name,
+      SELECT i.*, i.xmin::text as version, c.code as contract_code, c.name as contract_name,
              b.code as branch_code
       FROM invoices i
       LEFT JOIN contracts c ON i.contract_id = c.id
@@ -107,7 +109,7 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// PUT /invoices/:id
+// PUT /invoices/:id — body bắt buộc có `version` lấy từ các route GET hoá đơn
 router.put('/:id', async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -130,6 +132,19 @@ router.put('/:id', async (req, res, next) => {
 
     if (d.paidAmount !== undefined) assertNonNegative(d.paidAmount, 'paidAmount');
 
+    const cur = await query(
+      `SELECT value, value_before_tax, tax_rate, files, xmin::text AS version
+       FROM invoices WHERE id = $1`, [id]
+    );
+    if (cur.rowCount === 0) {
+      const err = new Error('Invoice not found');
+      err.statusCode = 404;
+      throw err;
+    }
+    const current = cur.rows[0];
+    // Thiếu `version` cũng bị từ chối, cùng lý do như PUT /contracts/:id.
+    if (d.version !== current.version) throw staleRecord();
+
     const fields = [];
     const values = [];
     let idx = 1;
@@ -142,19 +157,10 @@ router.put('/:id', async (req, res, next) => {
       }
     }
 
-    // Ba cột tiền đi chung một cụm. Phải đọc bản ghi hiện tại trước: sửa riêng
-    // thuế suất thì value_before_tax giữ nguyên còn `value` phải tính lại theo
-    // suất mới — không có bản ghi cũ thì không biết lấy gì mà nhân.
+    // Ba cột tiền đi chung một cụm, tính từ bản ghi hiện tại: sửa riêng thuế suất
+    // thì value_before_tax giữ nguyên còn `value` phải tính lại theo suất mới.
     if (d.valueBeforeTax !== undefined || d.taxRate !== undefined || d.value !== undefined) {
-      const cur = await query(
-        'SELECT value, value_before_tax, tax_rate FROM invoices WHERE id = $1', [id]
-      );
-      if (cur.rowCount === 0) {
-        const err = new Error('Invoice not found');
-        err.statusCode = 404;
-        throw err;
-      }
-      const amounts = resolveAmounts(d, cur.rows[0]);
+      const amounts = resolveAmounts(d, current);
       fields.push(`value = $${idx}`);            values.push(amounts.value);          idx++;
       fields.push(`value_before_tax = $${idx}`); values.push(amounts.valueBeforeTax); idx++;
       fields.push(`tax_rate = $${idx}`);         values.push(amounts.taxRate);        idx++;
@@ -162,27 +168,22 @@ router.put('/:id', async (req, res, next) => {
 
     if (fields.length === 0) throw badRequest('No fields to update');
 
-    // Đọc danh sách file cũ để dọn file người dùng đã gỡ (tải nhầm) sau khi lưu.
-    let oldFiles = null;
-    if (d.files !== undefined) {
-      const old = await query('SELECT files FROM invoices WHERE id = $1', [id]);
-      if (old.rowCount > 0) oldFiles = old.rows[0].files || '';
-    }
+    // So lại `xmin` ngay trong UPDATE, cùng lý do như PUT /contracts/:id.
+    values.push(id, current.version);
+    const result = await query(
+      `UPDATE invoices SET ${fields.join(', ')}
+       WHERE id = $${idx} AND xmin::text = $${idx + 1}
+       RETURNING xmin::text AS version`, values
+    );
+    if (result.rowCount === 0) throw staleRecord();
 
-    values.push(id);
-    const result = await query(`UPDATE invoices SET ${fields.join(', ')} WHERE id = $${idx}`, values);
-    if (result.rowCount === 0) {
-      const err = new Error('Invoice not found');
-      err.statusCode = 404;
-      throw err;
-    }
-
-    if (oldFiles) removeDroppedFiles(oldFiles, d.files, UPLOAD_SUBDIR);
+    // Dọn file người dùng đã gỡ khỏi hoá đơn (tải nhầm).
+    if (d.files !== undefined) removeDroppedFiles(current.files, d.files, UPLOAD_SUBDIR);
 
     await logActivity(req.user?.email || '', 'INVOICE_UPDATE', `Updated invoice ${id}`);
     CacheService.clear(['CONTRACTS_LIST']); CacheService.invalidateDashboard();
 
-    res.json({ success: true });
+    res.json({ success: true, data: { version: result.rows[0].version } });
   } catch (err) {
     next(err);
   }

@@ -17,6 +17,7 @@ import {
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import type { MenuProps } from 'antd';
+import { useQueryClient } from '@tanstack/react-query';
 import { usePermissions } from '../hooks/usePermissions';
 import { APP_VERSION } from '../styles/brandIdentity';
 import { useTranslation } from 'react-i18next';
@@ -33,6 +34,7 @@ const MainLayout: React.FC = () => {
     const [collapsed, setCollapsed] = useState(false);
     const [changePasswordOpen, setChangePasswordOpen] = useState(false);
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const location = useLocation();
     const { isAdmin, permissions } = usePermissions();
     const { t, i18n } = useTranslation();
@@ -162,6 +164,8 @@ const MainLayout: React.FC = () => {
         if (key === 'logout') {
             localStorage.removeItem('token');
             localStorage.removeItem('userId');
+            // Người đăng nhập kế tiếp trên cùng tab không được thấy dữ liệu của người trước.
+            queryClient.clear();
             navigate('/login');
         } else if (key === 'change_password') {
             setChangePasswordOpen(true);

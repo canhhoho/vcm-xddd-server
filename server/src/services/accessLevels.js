@@ -80,6 +80,14 @@ function isAdminRole(value) {
   return normalizeRole(value) === 'ADMIN';
 }
 
+/**
+ * Tài khoản đã bị khoá? Chỉ đúng khi role LÀ 'NO_ACCESS'. Cố ý không gọi normalizeRole:
+ * hàm đó quy role rác/NULL về NO_ACCESS, dùng ở đây sẽ đá người dùng hợp lệ ra ngoài.
+ */
+function isLockedRole(value) {
+  return canonical(value) === 'NO_ACCESS';
+}
+
 module.exports = {
   ACCESS_LEVELS,
   ROLE_LEVELS,
@@ -91,4 +99,5 @@ module.exports = {
   canRead,
   canWrite,
   isAdminRole,
+  isLockedRole,
 };

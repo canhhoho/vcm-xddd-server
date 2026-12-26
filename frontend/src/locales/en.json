@@ -44,6 +44,7 @@
         "hoursAgo": "{{count}}h ago"
     },
     "dashboard": {
+        "modulesHidden": "The dashboard only shows what you can view. Your account does not have access to: {{modules}}.",
         "title": "Executive Dashboard",
         "welcome": "Welcome",
         "overview": "Today's Overview",
@@ -325,7 +326,9 @@
         "formPaidAmount": "Payment Amount (MMK)",
         "formPaidAmountTooltip": "Enter payment value. Set to 0 if unpaid.",
         "formPaidAmountPlaceholder": "Enter payment value",
+        "formPaidAmountRequired": "Please enter a valid amount. Enter 0 if unpaid.",
         "formInvoiceNumberMaxLength": "Invoice number must not exceed 500 characters",
+        "formInstallmentMaxLength": "Installment must not exceed 100 characters",
         "retention": "Retention",
         "existingFiles": "Attached files:",
         "exportInvoiceNumber": "Invoice Number",
@@ -922,6 +925,9 @@
         "export": "Export",
         "import": "Import",
         "refresh": "Refresh",
+        "retry": "Retry",
+        "fileOpenError": "This file could not be opened. It may have been deleted, or you may not have permission to view it.",
+        "staleRecord": "Someone else just changed this record, so your changes were not saved. Close this window, reopen it to see the latest version, then edit again.",
         "back": "Back",
         "close": "Close",
         "yes": "Yes",
