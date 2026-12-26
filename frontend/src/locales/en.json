@@ -930,7 +930,7 @@
         "refresh": "Refresh",
         "retry": "Retry",
         "fileOpenError": "This file could not be opened. It may have been deleted, or you may not have permission to view it.",
-        "staleRecord": "Someone else just changed this record, so your changes were not saved. Close this window, reopen it to see the latest version, then edit again.",
+        "staleRecord": "Not saved: this record has changed since you opened it (someone else edited it, or your previous save went through). Close this window, reopen it to see the latest version, then continue editing.",
         "back": "Back",
         "close": "Close",
         "yes": "Yes",

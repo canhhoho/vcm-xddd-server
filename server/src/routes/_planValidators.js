@@ -31,7 +31,7 @@ function conflict(message) {
  * `clientCode` ra tới client (xem errorHandler) để UI hiện thông báo đúng ngôn ngữ.
  */
 function staleRecord() {
-  const err = conflict('This record was changed by someone else. Reload it and try again.');
+  const err = conflict('This record has changed since you opened it. Reload it and try again.');
   err.clientCode = 'STALE_RECORD';
   return err;
 }

@@ -27,6 +27,7 @@ import { AttachmentLink } from '../components/AttachmentLink';
 import { getAttachmentName, isPreviewable, openAttachment, downloadAttachment } from '../utils/attachments';
 import { compareInvoicesNewestFirst } from '../utils/invoiceSort';
 import { saveErrorText } from '../utils/saveError';
+import { loadedVersion } from '../utils/loadedVersion';
 import { useContractInvoices } from '../hooks/useInvoices';
 import { useInvalidateContractData } from '../hooks/useContracts';
 import { MoneyInput } from '../components/MoneyInput';
@@ -179,7 +180,7 @@ const InvoiceList: React.FC<InvoiceListProps> = ({ contractId, appConfig }) => {
 
             let response;
             if (editingInvoice) {
-                response = await apiService.updateInvoice({ id: editingInvoice.id, version: editingInvoice.version, ...data });
+                response = await apiService.updateInvoice({ id: editingInvoice.id, version: loadedVersion(form, editingInvoice.id), ...data });
             } else {
                 response = await apiService.createInvoice(data);
             }

@@ -930,7 +930,7 @@
         "refresh": "Làm mới",
         "retry": "Thử lại",
         "fileOpenError": "Không mở được file này. File có thể đã bị xoá hoặc bạn không có quyền xem.",
-        "staleRecord": "Bản ghi này vừa được người khác sửa nên chưa lưu được. Hãy đóng cửa sổ này, mở lại để xem bản mới rồi sửa lại.",
+        "staleRecord": "Chưa lưu được: bản ghi này đã thay đổi từ lúc bạn mở (người khác vừa sửa, hoặc lần lưu trước của bạn đã thành công). Hãy đóng cửa sổ này, mở lại để xem bản mới rồi sửa tiếp.",
         "back": "Quay lại",
         "close": "Đóng",
         "yes": "Có",

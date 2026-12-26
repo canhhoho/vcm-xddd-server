@@ -33,6 +33,7 @@ import ContractDetailModal from './ContractDetailModal';
 import { isPreviewable, openAttachment, downloadAttachment } from '../utils/attachments';
 import { compareInvoicesNewestFirst } from '../utils/invoiceSort';
 import { saveErrorText } from '../utils/saveError';
+import { loadedVersion } from '../utils/loadedVersion';
 import { MoneyInput } from '../components/MoneyInput';
 import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
@@ -98,6 +99,8 @@ const AllInvoiceList: React.FC = () => {
     const handleEdit = (record: Invoice) => {
         setEditingInvoice(record);
         setPendingValues({
+            id: record.id,
+            version: record.version,
             invoiceNumber: record.invoiceNumber,
             installment: record.installment,
             // Ô nhập là số TRƯỚC thuế; số sau thuế là dẫn xuất, server tự tính lại.
@@ -115,7 +118,7 @@ const AllInvoiceList: React.FC = () => {
         try {
             const payload = {
                 id: editingInvoice.id,
-                version: editingInvoice.version,
+                version: loadedVersion(form, editingInvoice.id),
                 ...values,
                 issuedDate: values.issuedDate?.format('YYYY-MM-DD'),
             };

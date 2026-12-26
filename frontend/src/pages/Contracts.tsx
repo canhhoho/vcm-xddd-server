@@ -56,6 +56,7 @@ import { MoneyInput } from '../components/MoneyInput';
 import { LoadErrorAlert } from '../components/LoadErrorAlert';
 import { normalizeId } from '../utils/common';
 import { saveErrorText } from '../utils/saveError';
+import { loadedVersion } from '../utils/loadedVersion';
 import { exportReportExcel } from '../utils/reportExcel';
 import type { ReportColumn } from '../utils/reportExcel';
 import { BRAND_COLORS } from '../styles/brandIdentity';
@@ -249,7 +250,7 @@ const Contracts: React.FC = () => {
                 fileUrls: finalFileUrls,
                 // Form gửi lại MỌI trường từ bản đã nạp → server phải biết đó là bản nào,
                 // nếu không sẽ ghi đè số liệu và xoá file người khác vừa thêm.
-                ...(editingContract ? { version: editingContract.version } : {}),
+                ...(editingContract ? { version: loadedVersion(form, editingContract.id) } : {}),
             };
 
             const onSuccess = (res: any) => {
