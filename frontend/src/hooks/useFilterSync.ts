@@ -2,6 +2,19 @@ import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import dayjs, { Dayjs } from 'dayjs';
 
+/** Giá trị nghĩa là "không lọc" ('ALL' là quy ước sẵn có của các ô Select). */
+const isNoFilter = (v: unknown): boolean => v === undefined || v === null || v === '' || v === 'ALL';
+
+/**
+ * Query string đang có THẬT trên thanh địa chỉ (app dùng HashRouter → nằm sau `#`).
+ *
+ * Không dùng `prev` của setSearchParams(prev => ...): khác với setState, react-router đưa
+ * vào đó ảnh chụp của lần render gần nhất. Gọi hai setter trong cùng một sự kiện (đổi năm +
+ * bỏ tháng, "Xoá tất cả") thì lần sau ghi đè mất lần trước.
+ */
+const currentParams = (): URLSearchParams =>
+    new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+
 /**
  * Hook to sync state with URL search params.
  * @param key The URL query parameter key (e.g., 'search', 'status')
@@ -42,24 +55,19 @@ export function useFilterSync<T>(
     // Sync state to URL
     const updateValue = useCallback((newValue: T) => {
         setValue(newValue);
-        setSearchParams((prevParams) => {
-            const newParams = new URLSearchParams(prevParams);
-            let formattedValue: string | undefined;
+        const newParams = currentParams();
 
-            if (newValue === undefined || newValue === null || newValue === '' || newValue === 'ALL') {
-                // Remove if empty/null/undefined or 'ALL'
-                newParams.delete(key);
-            } else {
-                if (options?.format) {
-                    formattedValue = options.format(newValue);
-                } else {
-                    formattedValue = String(newValue);
-                }
-                newParams.set(key, formattedValue);
-            }
-            return newParams;
-        }, { replace: true });
-    }, [key, setSearchParams, options]);
+        if (!isNoFilter(newValue)) {
+            newParams.set(key, options?.format ? options.format(newValue) : String(newValue));
+        } else if (isNoFilter(defaultValue)) {
+            newParams.delete(key);
+        } else {
+            // URL thiếu key nghĩa là "dùng mặc định". Bộ lọc có mặc định khác rỗng (tháng
+            // hiện tại) phải ghi rõ `key=`, không thì vừa bỏ lọc đã bị kéo về mặc định.
+            newParams.set(key, '');
+        }
+        setSearchParams(newParams, { replace: true });
+    }, [key, defaultValue, setSearchParams, options]);
 
     // Update state when URL changes (e.g. back button)
     useEffect(() => {

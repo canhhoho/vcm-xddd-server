@@ -189,10 +189,6 @@ const Dashboard: React.FC = () => {
     const execWaitingPct = projectExecution.total > 0 ? Math.round((projectExecution.waiting / projectExecution.total) * 100) : 0;
     const kpiSpan = showProjects ? 6 : 8;
 
-    const gridProgress = (val: number, total: number) => {
-        return total > 0 ? Math.round((val / total) * 100) : 0;
-    };
-
     const renderMiniDonut = (title: string, data: any[], colorB2B: string, colorB2C: string) => {
         const total = data.reduce((acc, curr) => acc + curr.value, 0);
         const totalInM = (total / 1000000).toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN');
@@ -491,16 +487,23 @@ const Dashboard: React.FC = () => {
                             </div>
                         </div>
                         <div className="dash-kpi-main">
-                            <span className="dash-kpi-value">{kpi.duAn.total}</span>
-                            <span className="dash-kpi-unit"></span>
+                            <span className="dash-kpi-value">{viewMode === 'ALL' ? kpi.duAn.signedAllTime : kpi.duAn.signedYear}</span>
+                            <span className="dash-kpi-unit">{t('dashboard.contractUnit')}</span>
                         </div>
-                        <div className="dash-kpi-detail">
-                            <span className="dash-dot dot-warning" />{t('dashboard.inProgress')}: <b> {kpi.duAn.inProgress}</b>
-                            <span className="dash-dot dot-danger" style={{ marginLeft: 12 }} />{t('dashboard.delayed')}: <b> {kpi.duAn.delayed}</b>
-                        </div>
-                        <div className="dash-kpi-progress-only">
-                            <Progress percent={gridProgress(kpi.duAn.inProgress, kpi.duAn.total)} showInfo={false} strokeColor="#E11D2E" trailColor="#F5F5F5" size="small" />
-                        </div>
+                        {viewMode === 'ALL' ? (
+                            <div className="dash-kpi-detail">
+                                <span className="dash-dot dot-success" />{t('dashboard.signedAll')}: <b>{kpi.duAn.signedAllTime}</b>
+                            </div>
+                        ) : (
+                            <div className="dash-kpi-detail">
+                                <span className="dash-dot dot-success" />{t('dashboard.signedYear', { year: targetDate.year() })}: <b>{kpi.duAn.signedYear}</b>
+                            </div>
+                        )}
+                        {viewMode === 'MONTH' && (
+                            <div className="dash-kpi-detail">
+                                <span className="dash-dot dot-warning" />{t('dashboard.signedMonth', { month: targetDate.format('MM/YYYY') })}: <b>{kpi.duAn.signedMonth}</b>
+                            </div>
+                        )}
                     </div>
                 </Col>}
             </Row>}

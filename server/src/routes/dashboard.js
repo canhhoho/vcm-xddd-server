@@ -178,6 +178,9 @@ router.get('/stats', async (req, res, next) => {
       // Chỉ tiêu Thu tiền: tổng giá trị hoá đơn GỒM THUẾ, cùng quy tắc làm tròn theo tháng
       const ttTargetYtd = rollupMonths(ttYtd.rows.map(r => ({ m: r.m, total: r.gross }))).year;
 
+      // nvYtd GROUP BY tháng nên phải cộng các nhóm lại; `rows[0]` chỉ là một tháng.
+      const signedInYear = nvYtd.rows.reduce((s, r) => s + parseInt(r.count, 10), 0);
+
       const nvMtdVal = round2(parseFloat(nvMtd.rows[0].total) / 1000000);
       const dtMtdValActual = round2(parseFloat(dtMtd.rows[0].total) / 1000000);
       const ttMtdValActual = round2(parseFloat(ttMtd.rows[0].total) / 1000000);
@@ -366,7 +369,7 @@ router.get('/stats', async (req, res, next) => {
       // mà EXTRACT của NULL cho NULL nên bản ghi đó rơi khỏi hết các kỳ. Nếu ở đây
       // không lọc, nó vẫn cộng vào all-time và tổng các năm sẽ không bao giờ bằng
       // tổng "Tất cả" — chênh đúng bằng phần dữ liệu mồ côi, không có cảnh báo nào.
-      const nvAllTime = await query(`SELECT COALESCE(SUM(value_before_tax)/1000000, 0) as total FROM contracts WHERE start_date IS NOT NULL`);
+      const nvAllTime = await query(`SELECT COUNT(*) as count, COALESCE(SUM(value_before_tax)/1000000, 0) as total FROM contracts WHERE start_date IS NOT NULL`);
       const dtAllTime = await query(`SELECT COALESCE(SUM(value_before_tax)/1000000, 0) as total FROM invoices WHERE issued_date IS NOT NULL`);
       const ttAllTime = await query(`SELECT COALESCE(SUM(payment)/1000000, 0) as total FROM invoices WHERE issued_date IS NOT NULL`);
 
@@ -459,7 +462,14 @@ router.get('/stats', async (req, res, next) => {
               yearPct: pct1(ttActual, ttTargetYtd),
               mom: ttMom,
             },
-            duAn: { ...projectExecution, delayed: 0 },
+            // "Số dự án" trên thẻ = số HỢP ĐỒNG ký trong kỳ (theo start_date), không đếm
+            // bảng projects. Cùng nguồn với thẻ Nguồn việc nên hai thẻ luôn khớp kỳ.
+            // Chỉ là số đếm, không kèm giá trị, nên vẫn thuộc quyền `projects`.
+            duAn: {
+              signedMonth: parseInt(nvMtd.rows[0].count, 10),
+              signedYear: signedInYear,
+              signedAllTime: parseInt(nvAllTime.rows[0].count, 10),
+            },
           },
           nguonViecTrend,
           doanhThuTrend,
@@ -468,9 +478,8 @@ router.get('/stats', async (req, res, next) => {
           projectExecution: { ...projectExecution, delayed: 0 },
           pipelineData,
           pipelineDataB2C,
-          // nvYtd giờ GROUP BY tháng nên phải cộng các nhóm lại; `rows[0]` chỉ là
-          // một tháng. `totalValue` giữ nguyên đơn vị ĐỒNG như trước.
-          totalContracts: nvYtd.rows.reduce((s, r) => s + parseInt(r.count, 10), 0),
+          totalContracts: signedInYear,
+          // `totalValue` giữ nguyên đơn vị ĐỒNG như trước.
           totalValue: nvYtd.rows.reduce((s, r) => s + parseFloat(r.total_raw), 0),
           VERSION: APP_CONFIG.VERSION,
         }

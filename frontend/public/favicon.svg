@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="VCM">
+  <!-- Nền = BRAND_COLORS.primary. Chữ vẽ bằng nét, không dùng <text>, để không phụ thuộc font của máy. -->
+  <rect width="64" height="64" rx="12" fill="#E11D2E"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="5.6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M6.5 20 L13.5 44 L20.5 20"/>
+    <path d="M37 25.5 A5.5 5.5 0 0 0 26.5 25.5 V38.5 A5.5 5.5 0 0 0 37 38.5"/>
+    <path d="M43 44 V20 L50.25 34 L57.5 20 V44"/>
+  </g>
+</svg>

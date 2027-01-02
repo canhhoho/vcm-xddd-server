@@ -207,7 +207,8 @@ export interface DashboardKPI {
     nguonViec: { value: number; valueYTD?: number; targetYTD?: number; valueAllTime?: number; mom: number; achievedPct: number; target: number; yearPct: number; unit?: string };
     doanhThu: { value: number; valueYTD?: number; targetYTD?: number; valueAllTime?: number; valueSuffix?: string; mom: number; achievedPct: number; target: number; yearPct: number; unit?: string };
     thuTien: { value: number; valueYTD?: number; targetYTD?: number; valueAllTime?: number; target?: number; achievedPct?: number; mom: number; yearPct: number };
-    duAn: { total: number; valueYTD?: number; targetYTD?: number; inProgress: number; delayed: number };
+    /** Số hợp đồng ký trong kỳ (theo ngày ký), không phải số dòng ở trang Dự án */
+    duAn: { signedMonth: number; signedYear: number; signedAllTime: number };
 }
 
 export interface MonthlyTrend {
