@@ -23,6 +23,7 @@ import {
     List,
     Typography,
     Popconfirm,
+    Grid,
 } from 'antd';
 import type { MenuProps } from 'antd';
 import {
@@ -52,9 +53,11 @@ import { FilterChips } from '../components/FilterChips';
 import { useTranslation } from 'react-i18next';
 import { VcmFilterBar } from '../components/VcmFilterBar';
 import { VcmActionGroup } from '../components/VcmActionGroup';
+import { VcmTabLabel } from '../components/VcmTabLabel';
 import { MoneyInput } from '../components/MoneyInput';
 import { LoadErrorAlert } from '../components/LoadErrorAlert';
 import { normalizeId } from '../utils/common';
+import { LIST_PAGINATION } from '../utils/tablePagination';
 import { saveErrorText } from '../utils/saveError';
 import { branchCodeLabel, branchNameLabel } from '../utils/branchLabel';
 import { loadedVersion } from '../utils/loadedVersion';
@@ -73,10 +76,18 @@ const DATE_FORMAT = 'DD/MM/YYYY';
 const formatDate = (date?: string | null): string =>
     date && dayjs(date).isValid() ? dayjs(date).format(DATE_FORMAT) : '—';
 
+/** Khoá sắp xếp theo ngày; thiếu ngày thì coi như cũ nhất. */
+const dateOrder = (date?: string | null): number =>
+    date && dayjs(date).isValid() ? dayjs(date).valueOf() : 0;
+
+const formatMoney = (value?: number | null): string =>
+    (Number(value) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 0 });
+
 const Contracts: React.FC = () => {
     const { t } = useTranslation();
     const { permissions, isAdmin } = usePermissions();
     const canEdit = isAdmin || permissions.contracts === 'EDIT';
+    const screens = Grid.useBreakpoint();
     const canView = isAdmin || permissions.contracts === 'VIEW' || permissions.contracts === 'EDIT';
 
     // Tab state synced with URL
@@ -285,106 +296,94 @@ const Contracts: React.FC = () => {
             title: t('contracts.colCode'),
             dataIndex: 'code',
             key: 'code',
-            width: 120,
-            fixed: 'left',
-            align: 'center' as const,
+            width: screens.md ? 190 : 130,
+            fixed: screens.md ? 'left' as const : undefined,
+            sorter: (a: Contract, b: Contract) => a.code.localeCompare(b.code),
             render: (text: string, record: Contract) => (
-                <a onClick={() => handleDetail(record)} className="font-semibold text-blue-600 hover:underline" style={{ fontWeight: 600 }}>
+                <button
+                    type="button"
+                    className="ct-code"
+                    onClick={(e) => { e.stopPropagation(); handleDetail(record); }}
+                >
                     {text}
-                </a>
+                </button>
             ),
         },
         {
-            title: t('contracts.colName'),
+            title: t('contracts.colNameInvestor'),
             dataIndex: 'name',
             key: 'name',
-            width: 300,
-            onCell: () => ({ style: { whiteSpace: 'normal', wordBreak: 'break-word' } }),
             render: (text: string, record: Contract) => (
-                <a onClick={() => handleDetail(record)} className="text-gray-900 hover:text-blue-600" style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>
-                    {text}
-                </a>
+                <div className="ct-name-cell">
+                    <div className="ct-name" title={text}>{text}</div>
+                    <div className="ct-sub">
+                        {record.businessField && (
+                            <span className={`ct-seg ct-seg-${record.businessField.toLowerCase()}`}>{record.businessField}</span>
+                        )}
+                        <span className="ct-sub-investor" title={record.investor || undefined}>
+                            {record.investor || t('contracts.noInvestor')}
+                        </span>
+                    </div>
+                </div>
             ),
         },
         {
             title: t('contracts.colBranch'),
             dataIndex: 'provinceId',
             key: 'provinceId',
-            width: 100,
-            align: 'center' as const,
+            width: 95,
             render: (provinceId: string) => {
                 const normalizedSearch = normalizeId(provinceId);
                 const branch = branches.find(
                     (p) => normalizeId(p.id) === normalizedSearch ||
                         normalizeId(p.code) === normalizedSearch
                 );
-                return <Text strong style={{ color: BRAND_COLORS.primary }}>{branchCodeLabel(t, branch?.code) || provinceId}</Text>;
+                return <span className="ct-branch">{branchCodeLabel(t, branch?.code) || provinceId}</span>;
             },
         },
         {
-            title: t('contracts.colField'),
-            dataIndex: 'businessField',
-            key: 'businessField',
-            width: 90,
-            align: 'center' as const,
-            render: (field: string) => {
-                const colors = { ALL: 'purple', B2B: 'blue', B2C: 'green' };
-                return <Tag color={colors[field as keyof typeof colors]} style={{ margin: 0 }}>{field}</Tag>;
-            },
-        },
-        {
-            // Trước thuế = số đi vào chỉ tiêu Nguồn việc, nên để nổi bật hơn cột sau thuế
-            title: t('contracts.colValueBeforeTax'),
+            // Dòng chính là số TRƯỚC thuế = số đi vào chỉ tiêu Nguồn việc
+            title: t('contracts.colValueMain'),
             dataIndex: 'valueBeforeTax',
             key: 'valueBeforeTax',
-            width: 150,
+            width: 175,
             align: 'right' as const,
-            render: (value: number) => <Text strong>{(value || 0).toLocaleString('vi-VN')}</Text>,
-        },
-        {
-            title: t('contracts.colValue'),
-            dataIndex: 'value',
-            key: 'value',
-            width: 150,
-            align: 'right' as const,
+            sorter: (a: Contract, b: Contract) => (a.valueBeforeTax || 0) - (b.valueBeforeTax || 0),
             render: (value: number, record: Contract) => (
-                <Text type="secondary">
-                    {(value || 0).toLocaleString('vi-VN')}
-                    <div style={{ fontSize: 11 }}>VAT {record.taxRate ?? 5}%</div>
-                </Text>
+                <div className="ct-money">
+                    <div className="ct-money-main">{formatMoney(value)}</div>
+                    <div className="ct-money-sub" title={`VAT ${record.taxRate ?? 5}%`}>
+                        {t('contracts.afterTax', { value: formatMoney(record.value) })}
+                    </div>
+                </div>
             ),
         },
         {
             title: t('contracts.colProgress'),
             dataIndex: 'progress',
             key: 'progress',
-            width: 100,
-            render: (progress: number) => (
-                <Progress percent={progress} size="small" status="active" />
-            ),
+            width: 125,
+            sorter: (a: Contract, b: Contract) => (a.progress || 0) - (b.progress || 0),
+            render: (progress: number) => <Progress percent={progress} size="small" className="ct-progress" />,
         },
         {
-            title: t('contracts.colStartDate'),
+            title: t('contracts.colTerm'),
             dataIndex: 'startDate',
             key: 'startDate',
-            width: 110,
-            align: 'center' as const,
-            render: (date: string) => formatDate(date),
-        },
-        {
-            title: t('contracts.colEndDate'),
-            dataIndex: 'endDate',
-            key: 'endDate',
-            width: 110,
-            align: 'center' as const,
-            render: (date: string) => formatDate(date),
+            width: 120,
+            sorter: (a: Contract, b: Contract) => dateOrder(a.startDate) - dateOrder(b.startDate),
+            render: (_: string, record: Contract) => (
+                <div className="ct-term">
+                    <div>{formatDate(record.startDate)}</div>
+                    <div className="ct-term-end">→ {formatDate(record.endDate)}</div>
+                </div>
+            ),
         },
         {
             title: t('contracts.colStatus'),
             dataIndex: 'status',
             key: 'status',
-            width: 110,
-            align: 'center' as const,
+            width: 125,
             render: (status: string) => {
                 let color = 'default';
                 let text = status;
@@ -402,27 +401,27 @@ const Contracts: React.FC = () => {
                     text = appConfig.STATUS[status];
                 }
 
-                return <Tag color={color} style={{ margin: 0 }}>{text}</Tag>;
+                return <Tag color={color} className="vcm-tag">{text}</Tag>;
             },
         },
-        {
+        ...(canEdit ? [{
             title: t('contracts.colActions'),
             key: 'action',
-            width: 100,
-            fixed: 'right',
+            width: 90,
+            fixed: 'right' as const,
             align: 'center' as const,
-            render: (_: any, record: Contract) => (
+            // Hộp xác nhận xoá nằm trong ô này theo cây React: không chặn ở đây thì bấm
+            // vào nó cũng tính là bấm vào dòng và mở chi tiết hợp đồng.
+            onCell: () => ({ onClick: (e: React.MouseEvent) => e.stopPropagation() }),
+            render: (_: unknown, record: Contract) => (
                 <VcmActionGroup
-                    onView={() => handleDetail(record)}
                     onEdit={() => handleEdit(record)}
                     onDelete={() => handleDelete(record.id)}
-                    canEdit={canEdit}
-                    canDelete={canEdit}
                     deleteConfirmTitle={t('contracts.confirmDelete')}
                 />
             ),
-        },
-    ], [t, branches, appConfig, canEdit, handleDetail, handleEdit, handleDelete]);
+        }] : []),
+    ], [t, branches, appConfig, canEdit, screens.md, handleDetail, handleEdit, handleDelete]);
 
     const filteredContracts = useMemo(() => contracts.filter((contract: Contract) => {
         const matchSearch =
@@ -457,6 +456,15 @@ const Contracts: React.FC = () => {
         // Default sort: most recent startDate first (closest to today)
         return dayjs(b.startDate).valueOf() - dayjs(a.startDate).valueOf();
     }), [contracts, searchText, selectedProvince, branches, selectedField, selectedMonth]);
+
+    /** Dòng Tổng của bảng: cộng mọi hợp đồng đang lọc, không chỉ trang đang xem */
+    const totals = useMemo(() => filteredContracts.reduce(
+        (sum, c) => ({
+            beforeTax: sum.beforeTax + (Number(c.valueBeforeTax) || 0),
+            afterTax: sum.afterTax + (Number(c.value) || 0),
+        }),
+        { beforeTax: 0, afterTax: 0 },
+    ), [filteredContracts]);
 
     const branchCodeOf = (c: Contract): string => {
         const contractProvId = normalizeId(c.provinceId);
@@ -611,133 +619,125 @@ const Contracts: React.FC = () => {
 
     return (
         <div className="vcm-page-container">
-            {/* Premium Header - Standardized across the app */}
-            <div className="vcm-premium-header">
-                {/* Decorative circles */}
-                <div className="vcm-header-decorative-circle vcm-circle-1" />
-                <div className="vcm-header-decorative-circle vcm-circle-2" />
-
-                <div className="vcm-header-content">
-                    <h2 className="vcm-header-title">
-                        {t('contracts.pageTitle')}
-                    </h2>
-                    <Space>
+            <Tabs
+                className="vcm-tabs"
+                activeKey={activeTab}
+                onChange={(key) => { setActiveTab(key); refetchStaleData(); }}
+                tabBarExtraContent={
+                    <div className="vcm-actions">
                         <Dropdown menu={{ items: exportItems }} trigger={['click']}>
-                            <Button
-                                icon={<DownloadOutlined />}
-                                className="vcm-btn-secondary"
-                            >
+                            <Button icon={<DownloadOutlined />} className="vcm-btn-secondary">
                                 {t('contracts.exportExcel')} <DownOutlined />
                             </Button>
                         </Dropdown>
                         {canEdit && (
-                            <Button
-                                type="primary"
-                                icon={<PlusOutlined />}
-                                onClick={handleCreate}
-                                className="vcm-btn-premium"
-                            >
+                            <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate} className="vcm-btn-premium">
                                 {t('contracts.createContract')}
                             </Button>
                         )}
-                    </Space>
-                </div>
-            </div>
-
-            <Tabs
-                activeKey={activeTab}
-                onChange={(key) => { setActiveTab(key); refetchStaleData(); }}
+                    </div>
+                }
                 items={[
                     {
                         key: 'contracts',
-                        label: t('contracts.tabContracts'),
+                        label: <VcmTabLabel text={t('contracts.tabContracts')} count={contracts.length || undefined} />,
                         children: (
-                            <>
-            <Card className="contracts-card">
-                <VcmFilterBar>
-                    <Col xs={24} sm={12} md={6}>
-                        <Input
-                            placeholder={t('contracts.searchPlaceholder')}
-                            prefix={<SearchOutlined />}
-                            value={searchText}
-                            onChange={(e) => setSearchText(e.target.value)}
-                            allowClear
-                        />
-                    </Col>
-                    <Col xs={24} sm={12} md={6}>
-                        <Select
-                            placeholder={t('contracts.filterBranch')}
-                            value={selectedProvince === 'ALL' ? undefined : selectedProvince}
-                            onChange={setSelectedProvince}
-                            allowClear
-                            style={{ width: '100%' }}
-                        >
-                            <Option value="ALL">{t('common.all')}</Option>
-                            {branches.map((p) => (
-                                <Option key={p.id} value={p.id}>
-                                    {branchCodeLabel(t, p.code)}
-                                </Option>
-                            ))}
-                        </Select>
-                    </Col>
-                    <Col xs={24} sm={12} md={6}>
-                        <Select
-                            placeholder={t('contracts.filterField')}
-                            value={selectedField === 'ALL' ? undefined : selectedField}
-                            onChange={setSelectedField}
-                            allowClear
-                            style={{ width: '100%' }}
-                        >
-                            <Option value="ALL">{t('common.all')}</Option>
-                            <Option value="B2B">B2B</Option>
-                            <Option value="B2C">B2C</Option>
-                        </Select>
-                    </Col>
-                    <Col xs={24} sm={12} md={6}>
-                        <DatePicker
-                            picker="month"
-                            placeholder={t('contracts.filterMonth')}
-                            value={selectedMonth}
-                            onChange={setSelectedMonth}
-                            style={{ width: '100%' }}
-                            format="MM/YYYY"
-                            allowClear={true}
-                        />
-                    </Col>
-                </VcmFilterBar>
+                            <Card className="contracts-card vcm-panel">
+                                <VcmFilterBar>
+                                    <Input
+                                        className="vcm-toolbar-search"
+                                        placeholder={t('contracts.searchPlaceholder')}
+                                        prefix={<SearchOutlined />}
+                                        value={searchText}
+                                        onChange={(e) => setSearchText(e.target.value)}
+                                        allowClear
+                                    />
+                                    <Select
+                                        placeholder={t('contracts.filterBranch')}
+                                        value={selectedProvince === 'ALL' ? undefined : selectedProvince}
+                                        onChange={setSelectedProvince}
+                                        allowClear
+                                        style={{ width: 140 }}
+                                    >
+                                        <Option value="ALL">{t('common.all')}</Option>
+                                        {branches.map((p) => (
+                                            <Option key={p.id} value={p.id}>
+                                                {branchCodeLabel(t, p.code)}
+                                            </Option>
+                                        ))}
+                                    </Select>
+                                    <Select
+                                        placeholder={t('contracts.filterField')}
+                                        value={selectedField === 'ALL' ? undefined : selectedField}
+                                        onChange={setSelectedField}
+                                        allowClear
+                                        style={{ width: 120 }}
+                                    >
+                                        <Option value="ALL">{t('common.all')}</Option>
+                                        <Option value="B2B">B2B</Option>
+                                        <Option value="B2C">B2C</Option>
+                                    </Select>
+                                    <DatePicker
+                                        picker="month"
+                                        placeholder={t('contracts.filterMonth')}
+                                        value={selectedMonth}
+                                        onChange={setSelectedMonth}
+                                        style={{ width: 140 }}
+                                        format="MM/YYYY"
+                                        allowClear={true}
+                                    />
+                                </VcmFilterBar>
 
-                <div style={{ padding: '0 16px' }}>
-                    <FilterChips filters={activeFilters} onClearAll={clearAllFilters} />
-                </div>
+                                <FilterChips filters={activeFilters} onClearAll={clearAllFilters} />
 
-                <LoadErrorAlert
-                    title={t('contracts.loadError')}
-                    error={contractsError}
-                    onRetry={refetchContracts}
-                    retrying={isFetchingContracts}
-                />
+                                <LoadErrorAlert
+                                    title={t('contracts.loadError')}
+                                    error={contractsError}
+                                    onRetry={refetchContracts}
+                                    retrying={isFetchingContracts}
+                                />
 
-                <Table
-                    columns={columns}
-                    dataSource={filteredContracts}
-                    locale={contractsError ? { emptyText: '—' } : undefined} // tải lỗi thì không được nói "Trống"
-                    rowKey="id"
-                    loading={loading}
-                    // y: khung cuộn dọc riêng cho bảng, dòng tiêu đề đứng yên khi cuộn
-                    scroll={{ x: 1400, y: 'max(360px, calc(100vh - 380px))' }}
-                    pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
-                        showTotal: (total) => t('contracts.totalContracts', { total }),
-                    }}
-                />
-            </Card>
-                            </>
+                                <Table
+                                    className="vcm-table is-clickable"
+                                    columns={columns}
+                                    dataSource={filteredContracts}
+                                    locale={contractsError ? { emptyText: '—' } : undefined} // tải lỗi thì không được nói "Trống"
+                                    rowKey="id"
+                                    loading={loading}
+                                    onRow={(record) => ({ onClick: () => handleDetail(record) })}
+                                    // y: khung cuộn dọc riêng cho bảng, dòng tiêu đề đứng yên khi cuộn
+                                    scroll={{ x: 1120, y: 'max(360px, calc(100vh - 352px))' }}
+                                    pagination={LIST_PAGINATION}
+                                    summary={() => filteredContracts.length > 0 && (
+                                        <Table.Summary fixed>
+                                            <Table.Summary.Row className="vcm-summary">
+                                                <Table.Summary.Cell index={0}>{t('common.total')}</Table.Summary.Cell>
+                                                <Table.Summary.Cell index={1}>
+                                                    {t('contracts.summaryCount', { total: filteredContracts.length })}
+                                                </Table.Summary.Cell>
+                                                <Table.Summary.Cell index={2} />
+                                                <Table.Summary.Cell index={3} align="right">
+                                                    <div className="ct-money">
+                                                        <div className="ct-money-main">{formatMoney(totals.beforeTax)}</div>
+                                                        <div className="ct-money-sub">
+                                                            {t('contracts.afterTax', { value: formatMoney(totals.afterTax) })}
+                                                        </div>
+                                                    </div>
+                                                </Table.Summary.Cell>
+                                                <Table.Summary.Cell index={4} />
+                                                <Table.Summary.Cell index={5} />
+                                                <Table.Summary.Cell index={6} />
+                                                {canEdit && <Table.Summary.Cell index={7} />}
+                                            </Table.Summary.Row>
+                                        </Table.Summary>
+                                    )}
+                                />
+                            </Card>
                         ),
                     },
                     {
                         key: 'invoices',
-                        label: t('contracts.tabInvoices'),
+                        label: <VcmTabLabel text={t('contracts.tabInvoices')} />,
                         children: <AllInvoiceList />,
                     },
                 ]}

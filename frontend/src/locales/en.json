@@ -17,7 +17,8 @@
         "collapseMenu": "Collapse menu",
         "expandMenu": "Expand menu",
         "updatedAt": "Updated at {{time}}",
-        "businessMgmt": "Business Management"
+        "businessMgmt": "Business Management",
+        "language": "Language"
     },
     "notifications": {
         "title": "Notifications",
@@ -148,10 +149,9 @@
         "autoLinkValue": "Source Work =",
         "autoLinkBasis": "(Revenue × 1.2)",
         "confirmDeleteLinked": "The linked Source Work target ({{value}}) will also be deleted.",
-        "pageTitle": "Target Management",
-        "exportExcel": "EXPORT EXCEL",
+        "exportExcel": "Export Excel",
         "exportExcelDev": "Excel export feature is under development",
-        "addTarget": "Add Target",
+        "addTarget": "Add target",
         "generalTab": "General Targets",
         "branchTab": "Branch Targets",
         "sourceWork": "SOURCE WORK",
@@ -213,11 +213,10 @@
         "filterBranch": "Branch"
     },
     "contracts": {
-        "pageTitle": "Contract Management",
-        "tabContracts": "Contract List",
-        "tabInvoices": "Invoice List",
-        "exportExcel": "EXPORT EXCEL",
-        "createContract": "CREATE CONTRACT",
+        "tabContracts": "Contracts",
+        "tabInvoices": "Invoices",
+        "exportExcel": "Export Excel",
+        "createContract": "Create contract",
         "noAccess": "Access Denied",
         "noAccessDesc": "You do not have permission to view contracts.",
         "loadError": "Failed to load contracts",
@@ -238,7 +237,6 @@
         "filterField": "Field",
         "filterMonth": "Select month",
         "filterSearch": "Search",
-        "totalContracts": "Total {{total}} contracts",
         "confirmDelete": "Are you sure you want to delete this contract?",
         "confirmDeleteTitle": "Confirm Delete",
         "confirmDeleteContent": "Are you sure you want to delete this contract?",
@@ -312,7 +310,13 @@
         "exportContracts": "Export Contracts",
         "exportInvoices": "Export Invoices",
         "exportTitle": "CONTRACT LIST",
-        "exportSheetName": "Contracts"
+        "exportSheetName": "Contracts",
+        "colNameInvestor": "Contract · Investor",
+        "colValueMain": "Value (MMK)",
+        "colTerm": "Period",
+        "afterTax": "After tax {{value}}",
+        "noInvestor": "No investor",
+        "summaryCount": "{{total}} contracts"
     },
     "invoices": {
         "listTitle": "Invoice List",
@@ -379,15 +383,13 @@
         "filterBranch": "Branch",
         "filterTime": "Time",
         "searchPlaceholder": "Search contract code, invoice...",
-        "totalInvoices": "Total {{total}} invoices",
         "filterContractPlaceholder": "Search contract code...",
         "exportTitle": "INVOICE LIST",
         "exportSheetName": "Invoices",
         "exportRemaining": "Outstanding (MMK)"
     },
     "projects": {
-        "pageTitle": "Project Management",
-        "createProject": "CREATE NEW PROJECT",
+        "createProject": "Create project",
         "updateProject": "Update Project",
         "deleteConfirmTitle": "Confirm Project Deletion",
         "deleteConfirmContent": "Are you sure you want to delete project \"{{name}}\"?",
@@ -513,9 +515,8 @@
         "unitName": {
             "XDDD": "Construction Department"
         },
-        "title": "Branch Management",
-        "addBranch": "ADD BRANCH",
-        "addStaff": "ADD STAFF",
+        "addBranch": "Add branch",
+        "addStaff": "Add staff",
         "tabBranches": "Branch List",
         "tabStaff": "Branch Staff",
         "colIndex": "No.",
@@ -569,9 +570,8 @@
         "posDeputyManager": "Deputy Manager",
         "posLeader": "Leader",
         "posStaff": "Staff",
-        "totalStaff": "Total {{total}} staff",
         "tabCollaborators": "Collaborators",
-        "addCollaborator": "ADD COLLABORATOR",
+        "addCollaborator": "Add collaborator",
         "colCollabName": "Full Name",
         "colCollabCompany": "Company",
         "colCollabSpeciality": "Speciality",
@@ -589,9 +589,8 @@
         "formCollabCompany": "Company",
         "formCollabSpeciality": "Speciality",
         "formCollabNote": "Note",
-        "totalCollaborators": "Total {{total}} collaborators",
         "tabPartners": "Partners",
-        "addPartner": "ADD PARTNER",
+        "addPartner": "Add partner",
         "partnerTypeLABOR": "Labor",
         "partnerTypeMATERIAL": "Material",
         "partnerTypeEQUIPMENT": "Equipment",
@@ -615,11 +614,9 @@
         "deletePartnerSuccess": "Partner deleted successfully",
         "updatePartnerSuccess": "Partner updated successfully",
         "createPartnerSuccess": "Partner added successfully",
-        "savePartnerError": "Error saving partner",
-        "totalPartners": "Total {{total}} partners"
+        "savePartnerError": "Error saving partner"
     },
     "plans": {
-        "pageTitle": "Plans Management",
         "noAccess": "Access Denied",
         "noAccessDesc": "You do not have permission to view the plans page.",
         "prevMonth": "Previous Month",
@@ -635,6 +632,13 @@
             "QS": "QS Plan",
             "DES": "Design Plan",
             "PM": "Project Plan"
+        },
+        "departmentTabs": {
+            "BD": "Business Dev",
+            "MKT": "Marketing",
+            "QS": "QS",
+            "DES": "Design",
+            "PM": "Project"
         },
         "fields": {
             "what": "Task (What)",
@@ -756,7 +760,6 @@
         }
     },
     "business": {
-        "pageTitle": "Business Management",
         "noAccess": "Access Denied",
         "noAccessDesc": "You do not have permission to view the business page.",
         "tabProspects": "Prospects",
@@ -783,7 +786,7 @@
             "contactDate": "Contact Date",
             "expectedDate": "Expected Sign Date",
             "no": "#",
-            "addNew": "Add Project",
+            "addNew": "Add project",
             "editTitle": "Edit Prospect",
             "addTitle": "Add Prospect",
             "searchPlaceholder": "Search projects...",
@@ -811,8 +814,7 @@
         }
     },
     "users": {
-        "title": "User Management & Permissions",
-        "exportExcel": "EXPORT EXCEL",
+        "exportExcel": "Export Excel",
         "tabUsers": "Users",
         "tabPermissions": "User Permissions",
         "tabPositions": "Positions",
@@ -845,13 +847,12 @@
             "QL": "Manager",
             "NV": "Staff"
         },
-        "totalUsers": "Total {{total}} users",
         "legendTitle": "Legend: ",
         "legendEdit": "✏️ Edit - View, add, edit, delete",
         "legendView": "👁️ View Only - View data only",
         "legendNoAccess": "⛔ No Access",
         "modalEditUser": "Update User",
-        "modalAddUser": "Add New User",
+        "modalAddUser": "Add user",
         "formName": "Full Name",
         "formNameReq": "Please enter full name",
         "formEmail": "Email",

@@ -17,62 +17,7 @@ body {
 /* Base page container - standardizing the 5px "Compact" padding */
 .vcm-page-container {
   padding: 5px;
-  background-color: #f8fafc;
   width: 100%;
-}
-
-/* Global Premium Header Style */
-.vcm-premium-header {
-  background: linear-gradient(135deg, #1F2937 0%, #374151 50%, #4B5563 100%);
-  border-radius: 10px;
-  padding: 12px;
-  margin-bottom: 10px;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
-  min-height: 52px;
-  display: flex;
-  align-items: center;
-}
-
-.vcm-header-decorative-circle {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.vcm-circle-1 {
-  top: -60%;
-  right: -5%;
-  width: 350px;
-  height: 350px;
-  background: radial-gradient(circle, rgba(225, 29, 46, 0.2) 0%, transparent 70%);
-}
-
-.vcm-circle-2 {
-  bottom: -40%;
-  left: 10%;
-  width: 200px;
-  height: 200px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.05) 0%, transparent 70%);
-}
-
-.vcm-header-content {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  position: relative;
-  z-index: 1;
-  width: 100%;
-}
-
-.vcm-header-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: #FFFFFF;
-  margin: 0;
-  letter-spacing: -0.3px;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
 .mt-4 {
@@ -83,13 +28,139 @@ body {
   margin-top: 24px;
 }
 
-/* Standardized Filter Bar */
-.vcm-filter-bar {
-  background-color: #FAFAFA;
-  padding: 16px;
-  border-radius: 8px;
+/* ==========================================
+   BỐ CỤC TRANG: tab + nút ở hàng trên, thanh lọc và bảng trong khung bên dưới.
+   Không có dải tiêu đề riêng vì header đã hiện tên trang.
+   ========================================== */
+/* VcmFilterBar */
+.vcm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.vcm-toolbar-search {
+  width: 240px;
+}
+
+.vcm-toolbar-extra {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vcm-toolbar-label {
+  color: #6B7280;
+  font-size: 13px;
+}
+
+/* Nhóm nút thao tác ở cuối hàng tab */
+.vcm-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vcm-tabs > .ant-tabs-nav {
+  margin-bottom: 0 !important;
+}
+
+.vcm-tabs > .ant-tabs-nav .ant-tabs-extra-content {
+  padding-bottom: 6px;
+}
+
+.vcm-tab-count {
+  display: inline-block;
+  min-width: 22px;
+  margin-left: 8px;
+  padding: 0 7px;
+  border-radius: 10px;
+  background: #F3F4F6;
+  color: #6B7280;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+.ant-tabs-tab-active .vcm-tab-count {
+  background: #FEE2E2;
+  color: #E11D2E;
+}
+
+/* Khung chứa bảng. Không đặt tên .vcm-card: Projects.css đã dùng tên đó cho thẻ dự án. */
+.vcm-panel.ant-card {
   border: 1px solid #E5E7EB;
-  margin-bottom: 16px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.vcm-tabs .vcm-panel.ant-card {
+  border-top-left-radius: 0;
+}
+
+.vcm-panel > .ant-card-body {
+  padding: 12px;
+}
+
+/* Bảng danh sách: dòng thấp, tiêu đề nhạt */
+.vcm-table .ant-table-thead > tr > th {
+  background: #F9FAFB;
+  color: #6B7280;
+  font-size: 12px;
+  font-weight: 600;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+
+.vcm-table .ant-table-thead > tr > th::before {
+  display: none;
+}
+
+.vcm-table .ant-table-tbody > tr.ant-table-row > td,
+.vcm-table .ant-table-tbody > tr.ant-table-placeholder > td {
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+  vertical-align: middle;
+}
+
+.vcm-table .ant-table-tbody > tr.ant-table-row:hover > td {
+  background: #F9FAFB;
+}
+
+.vcm-table.is-clickable .ant-table-tbody > tr.ant-table-row {
+  cursor: pointer;
+}
+
+.vcm-table .ant-table-pagination {
+  margin: 10px 0 0 !important;
+}
+
+.vcm-tag.ant-tag {
+  margin: 0;
+  border: none;
+  font-weight: 500;
+}
+
+.vcm-summary > td {
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+  background: #F9FAFB !important;
+  font-weight: 600;
+  color: #374151;
+  border-top: 1px solid #E5E7EB;
+}
+
+@media (max-width: 1440px) {
+  .vcm-table .ant-table-thead > tr > th,
+  .vcm-table .ant-table-tbody > tr.ant-table-row > td,
+  .vcm-table .ant-table-summary td {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
 }
 
 /* Premium Buttons */
@@ -215,32 +286,24 @@ body {
   font-size: 15px;
 }
 
-/* ==========================================
-   RESPONSIVE: Tablet (≤992px)
-   ========================================== */
 @media (max-width: 992px) {
-  .vcm-premium-header {
-    padding: 10px;
-    border-radius: 8px;
-    min-height: 48px;
+  /* Nút thao tác lên hàng riêng phía trên tab. Phải tách khỏi dòng chảy: antd lấy bề rộng
+     hàng trừ bề rộng khối nút để tính chỗ cho tab, khối nút rộng 100% thì tab còn 0px. */
+  .vcm-tabs > .ant-tabs-nav:has(.vcm-actions) {
+    margin-top: 38px;
   }
 
-  .vcm-header-title {
-    font-size: 20px;
+  .vcm-tabs > .ant-tabs-nav .ant-tabs-extra-content {
+    width: 0;
+    padding: 0;
   }
 
-  .vcm-header-content {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .vcm-filter-bar {
-    padding: 12px;
-  }
-
-  .vcm-filter-bar .ant-col {
-    flex: 1 1 45% !important;
-    max-width: 50% !important;
+  .vcm-tabs > .ant-tabs-nav .vcm-actions {
+    position: absolute;
+    top: -38px;
+    left: 0;
+    right: 0;
+    justify-content: flex-end;
   }
 }
 
@@ -252,42 +315,14 @@ body {
     padding: 2px;
   }
 
-  .vcm-premium-header {
-    padding: 10px;
-    border-radius: 8px;
-    min-height: auto;
-    margin-bottom: 8px;
+  .vcm-toolbar > *:not(.vcm-toolbar-extra) {
+    flex: 1 1 40%;
+    width: auto !important;
+    min-width: 0;
   }
 
-  .vcm-header-title {
-    font-size: 16px;
-    letter-spacing: -0.2px;
-  }
-
-  .vcm-header-content {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-
-  /* Decorative circles: hide on mobile for cleaner look */
-  .vcm-header-decorative-circle {
-    display: none;
-  }
-
-  /* Filter bar: stack vertically */
-  .vcm-filter-bar {
-    padding: 10px;
-    margin-bottom: 12px;
-  }
-
-  .vcm-filter-bar .ant-row {
-    row-gap: 8px !important;
-  }
-
-  .vcm-filter-bar .ant-col {
-    flex: 1 1 100% !important;
-    max-width: 100% !important;
+  .vcm-toolbar > .vcm-toolbar-search {
+    flex-basis: 100%;
   }
 
   /* Buttons: smaller on mobile */
@@ -310,7 +345,7 @@ body {
   }
 
   .ant-table-thead > tr > th,
-  .ant-table-tbody > tr > td {
+  .ant-table-tbody > tr:not(.ant-table-measure-row) > td {
     padding: 8px 10px !important;
     font-size: 12px !important;
   }
@@ -394,16 +429,6 @@ body {
     padding: 0;
   }
 
-  .vcm-premium-header {
-    padding: 10px;
-    border-radius: 8px;
-    margin-bottom: 8px;
-  }
-
-  .vcm-header-title {
-    font-size: 15px;
-  }
-
   /* Buttons: full width on very small screens */
   .vcm-btn-premium,
   .vcm-btn-secondary {
@@ -413,7 +438,7 @@ body {
 
   /* Smaller table text */
   .ant-table-thead > tr > th,
-  .ant-table-tbody > tr > td {
+  .ant-table-tbody > tr:not(.ant-table-measure-row) > td {
     padding: 6px 8px !important;
     font-size: 11px !important;
   }

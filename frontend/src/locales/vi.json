@@ -17,7 +17,8 @@
         "collapseMenu": "Thu gọn menu",
         "expandMenu": "Mở rộng menu",
         "updatedAt": "Cập nhật lúc {{time}}",
-        "businessMgmt": "Quản lý Kinh doanh"
+        "businessMgmt": "Quản lý Kinh doanh",
+        "language": "Ngôn ngữ"
     },
     "notifications": {
         "title": "Thông báo",
@@ -148,8 +149,7 @@
         "autoLinkValue": "Nguồn việc =",
         "autoLinkBasis": "(Doanh thu × 1.2)",
         "confirmDeleteLinked": "Chỉ tiêu Nguồn việc liên kết ({{value}}) cũng sẽ bị xóa.",
-        "pageTitle": "Quản lý Chỉ tiêu",
-        "exportExcel": "XUẤT FILE EXCEL",
+        "exportExcel": "Xuất Excel",
         "exportExcelDev": "Tính năng xuất Excel đang phát triển",
         "addTarget": "Thêm chỉ tiêu",
         "generalTab": "Chỉ tiêu chung",
@@ -213,11 +213,10 @@
         "filterBranch": "Chi nhánh"
     },
     "contracts": {
-        "pageTitle": "Quản lý Hợp đồng",
-        "tabContracts": "Danh sách Hợp đồng",
-        "tabInvoices": "Danh sách Hóa đơn",
-        "exportExcel": "XUẤT FILE EXCEL",
-        "createContract": "TẠO HỢP ĐỒNG",
+        "tabContracts": "Hợp đồng",
+        "tabInvoices": "Hóa đơn",
+        "exportExcel": "Xuất Excel",
+        "createContract": "Tạo hợp đồng",
         "noAccess": "Không có quyền truy cập",
         "noAccessDesc": "Bạn không có quyền xem danh sách hợp đồng.",
         "loadError": "Không thể tải danh sách hợp đồng",
@@ -238,7 +237,6 @@
         "filterField": "Lĩnh vực",
         "filterMonth": "Chọn tháng",
         "filterSearch": "Tìm kiếm",
-        "totalContracts": "Tổng {{total}} hợp đồng",
         "confirmDelete": "Bạn chắc chắn muốn xóa hợp đồng này?",
         "confirmDeleteTitle": "Xác nhận xóa",
         "confirmDeleteContent": "Bạn có chắc chắn muốn xóa hợp đồng này?",
@@ -312,7 +310,13 @@
         "exportContracts": "Xuất Hợp đồng",
         "exportInvoices": "Xuất Hóa đơn",
         "exportTitle": "DANH SÁCH HỢP ĐỒNG",
-        "exportSheetName": "Hop dong"
+        "exportSheetName": "Hop dong",
+        "colNameInvestor": "Tên hợp đồng · Chủ đầu tư",
+        "colValueMain": "Giá trị (MMK)",
+        "colTerm": "Thời hạn",
+        "afterTax": "Sau thuế {{value}}",
+        "noInvestor": "Chưa có chủ đầu tư",
+        "summaryCount": "{{total}} hợp đồng"
     },
     "invoices": {
         "listTitle": "Danh sách hóa đơn",
@@ -379,15 +383,13 @@
         "filterBranch": "Chi nhánh",
         "filterTime": "Thời gian",
         "searchPlaceholder": "Tìm kiếm mã HĐ, mã hóa đơn...",
-        "totalInvoices": "Tổng {{total}} hóa đơn",
         "filterContractPlaceholder": "Tìm kiếm mã HĐ...",
         "exportTitle": "DANH SÁCH HÓA ĐƠN",
         "exportSheetName": "Hoa don",
         "exportRemaining": "Còn phải thu (MMK)"
     },
     "projects": {
-        "pageTitle": "Quản lý Dự án",
-        "createProject": "TẠO DỰ ÁN MỚI",
+        "createProject": "Tạo dự án",
         "updateProject": "Cập nhật Dự án",
         "deleteConfirmTitle": "Xác nhận xóa dự án",
         "deleteConfirmContent": "Bạn có chắc chắn muốn xóa dự án \"{{name}}\" không?",
@@ -513,9 +515,8 @@
         "unitName": {
             "XDDD": "{{value}}"
         },
-        "title": "Quản lý Chi nhánh",
-        "addBranch": "THÊM CHI NHÁNH",
-        "addStaff": "THÊM NHÂN SỰ",
+        "addBranch": "Thêm chi nhánh",
+        "addStaff": "Thêm nhân sự",
         "tabBranches": "Danh sách Chi nhánh",
         "tabStaff": "Nhân sự Chi nhánh",
         "colIndex": "STT",
@@ -569,9 +570,8 @@
         "posDeputyManager": "Phó phòng",
         "posLeader": "Quản lý",
         "posStaff": "Nhân viên",
-        "totalStaff": "Tổng {{total}} nhân sự",
         "tabCollaborators": "Cộng tác viên",
-        "addCollaborator": "THÊM CỘNG TÁC VIÊN",
+        "addCollaborator": "Thêm cộng tác viên",
         "colCollabName": "Họ tên",
         "colCollabCompany": "Công ty",
         "colCollabSpeciality": "Chuyên môn",
@@ -589,9 +589,8 @@
         "formCollabCompany": "Công ty",
         "formCollabSpeciality": "Chuyên môn",
         "formCollabNote": "Ghi chú",
-        "totalCollaborators": "Tổng {{total}} cộng tác viên",
         "tabPartners": "Đối tác",
-        "addPartner": "THÊM ĐỐI TÁC",
+        "addPartner": "Thêm đối tác",
         "partnerTypeLABOR": "Nhân công",
         "partnerTypeMATERIAL": "Vật tư",
         "partnerTypeEQUIPMENT": "Thiết bị",
@@ -615,11 +614,9 @@
         "deletePartnerSuccess": "Xóa đối tác thành công",
         "updatePartnerSuccess": "Cập nhật đối tác thành công",
         "createPartnerSuccess": "Thêm đối tác thành công",
-        "savePartnerError": "Lỗi khi lưu đối tác",
-        "totalPartners": "Tổng {{total}} đối tác"
+        "savePartnerError": "Lỗi khi lưu đối tác"
     },
     "plans": {
-        "pageTitle": "Quản lý Kế hoạch",
         "noAccess": "Từ chối truy cập",
         "noAccessDesc": "Bạn không có quyền xem trang kế hoạch.",
         "prevMonth": "Tháng trước",
@@ -635,6 +632,13 @@
             "QS": "Kế hoạch QS",
             "DES": "Kế hoạch Thiết kế",
             "PM": "Kế hoạch Dự án"
+        },
+        "departmentTabs": {
+            "BD": "Kinh doanh",
+            "MKT": "Marketing",
+            "QS": "QS",
+            "DES": "Thiết kế",
+            "PM": "Dự án"
         },
         "fields": {
             "what": "Nội dung (What)",
@@ -756,7 +760,6 @@
         }
     },
     "business": {
-        "pageTitle": "Quản lý Kinh doanh",
         "noAccess": "Không có quyền truy cập",
         "noAccessDesc": "Bạn không có quyền xem trang kinh doanh.",
         "tabProspects": "Dự án tiếp xúc",
@@ -811,8 +814,7 @@
         }
     },
     "users": {
-        "title": "Quản lý Người dùng & Phân quyền",
-        "exportExcel": "XUẤT FILE EXCEL",
+        "exportExcel": "Xuất Excel",
         "tabUsers": "Người dùng",
         "tabPermissions": "Phân quyền người dùng",
         "tabPositions": "Chức danh",
@@ -845,13 +847,12 @@
             "QL": "Quản lý",
             "NV": "Nhân viên"
         },
-        "totalUsers": "Tổng {{total}} người dùng",
         "legendTitle": "Chú thích: ",
         "legendEdit": "✏️ Chỉnh sửa - Xem, thêm, sửa, xóa",
         "legendView": "👁️ Chỉ xem - Chỉ xem dữ liệu",
         "legendNoAccess": "⛔ Không truy cập",
         "modalEditUser": "Cập nhật người dùng",
-        "modalAddUser": "THÊM NGƯỜI DÙNG MỚI",
+        "modalAddUser": "Thêm người dùng",
         "formName": "Họ tên",
         "formNameReq": "Vui lòng nhập họ tên",
         "formEmail": "Email",

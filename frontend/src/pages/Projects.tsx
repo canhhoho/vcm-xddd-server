@@ -254,73 +254,46 @@ const Projects: React.FC = () => {
     // --- RENDER HELPERS ---
     const renderDashboard = () => (
         <div className="vcm-page-container">
-            {/* Premium Header - Standardized across the app */}
-            <div className="vcm-premium-header">
-                {/* Decorative circles */}
-                <div className="vcm-header-decorative-circle vcm-circle-1" />
-                <div className="vcm-header-decorative-circle vcm-circle-2" />
-
-                <div className="vcm-header-content">
-                    <h2 className="vcm-header-title">
-                        {t('projects.pageTitle')}
-                    </h2>
-                    {canEdit && (
-                        <Button
-                            type="primary"
-                            icon={<PlusOutlined />}
-                            onClick={handleCreate}
-                            className="vcm-btn-premium"
-                        >
-                            {t('projects.createProject')}
-                        </Button>
-                    )}
-                </div>
-            </div>
-
-            {/* Filter Row - đồng bộ style với Branches, Contracts, User */}
-            <VcmFilterBar>
-                <Col xs={24} sm={12} md={8}>
-                    <Input
-                        placeholder={t('projects.searchPlaceholder')}
-                        prefix={<SearchOutlined />}
-                        value={searchText}
-                        onChange={e => setSearchText(e.target.value)}
-                        allowClear
-                    />
-                </Col>
-                <Col xs={24} sm={12} md={8}>
-                    <Select
-                        placeholder={t('projects.statusPlaceholder')}
-                        value={statusFilter}
-                        onChange={setStatusFilter}
-                        allowClear
-                        style={{ width: '100%' }}
-                    >
-                        <Option value="TODO">{t('projects.statusTodo')}</Option>
-                        <Option value="INPROCESS">{t('projects.statusInProcess')}</Option>
-                        <Option value="DONE">{t('projects.statusDone')}</Option>
-                    </Select>
-                </Col>
-                <Col xs={24} sm={12} md={8}>
-                    <Select
-                        placeholder={t('projects.branchPlaceholder')}
-                        value={locationFilter}
-                        onChange={setLocationFilter}
-                        allowClear
-                        showSearch
-                        optionFilterProp="children"
-                        style={{ width: '100%' }}
-                    >
-                        {branches.map(b => (
-                            <Option key={b.id} value={b.id}>{branchCodeLabel(t, b.code)}</Option>
-                        ))}
-                    </Select>
-                </Col>
+            <VcmFilterBar extra={canEdit && (
+                <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate} className="vcm-btn-premium">
+                    {t('projects.createProject')}
+                </Button>
+            )}>
+                <Input
+                    className="vcm-toolbar-search"
+                    placeholder={t('projects.searchPlaceholder')}
+                    prefix={<SearchOutlined />}
+                    value={searchText}
+                    onChange={e => setSearchText(e.target.value)}
+                    allowClear
+                />
+                <Select
+                    placeholder={t('projects.statusPlaceholder')}
+                    value={statusFilter}
+                    onChange={setStatusFilter}
+                    allowClear
+                    style={{ width: 150 }}
+                >
+                    <Option value="TODO">{t('projects.statusTodo')}</Option>
+                    <Option value="INPROCESS">{t('projects.statusInProcess')}</Option>
+                    <Option value="DONE">{t('projects.statusDone')}</Option>
+                </Select>
+                <Select
+                    placeholder={t('projects.branchPlaceholder')}
+                    value={locationFilter}
+                    onChange={setLocationFilter}
+                    allowClear
+                    showSearch
+                    optionFilterProp="children"
+                    style={{ width: 140 }}
+                >
+                    {branches.map(b => (
+                        <Option key={b.id} value={b.id}>{branchCodeLabel(t, b.code)}</Option>
+                    ))}
+                </Select>
             </VcmFilterBar>
 
-            <div style={{ padding: '0 16px', marginBottom: 16 }}>
-                <FilterChips filters={activeFilters} onClearAll={clearAllFilters} />
-            </div>
+            <FilterChips filters={activeFilters} onClearAll={clearAllFilters} />
 
             <List
                 grid={{ gutter: 24, xs: 1, sm: 1, md: 2, lg: 3, xl: 3, xxl: 4 }}

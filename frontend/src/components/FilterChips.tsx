@@ -29,7 +29,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({ filters, onClearAll })
     if (activeFilters.length === 0) return null;
 
     return (
-        <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+        <div style={{ marginBottom: 12, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
             <span style={{ fontSize: 13, color: '#666', marginRight: 4 }}>{t('common.filtering')}:</span>
             {activeFilters.map((filter) => (
                 <Tag

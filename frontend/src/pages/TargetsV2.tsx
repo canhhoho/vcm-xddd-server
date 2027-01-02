@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Button, Modal, Form, Select, message, Row, Col, Table, InputNumber, Progress, Card, Tabs, Input, Tooltip, Popconfirm, Space, DatePicker } from 'antd';
+import { Button, Modal, Form, Select, message, Row, Col, Table, InputNumber, Progress, Card, Tabs, Input, Tooltip, Popconfirm, DatePicker } from 'antd';
 import dayjs from 'dayjs';
 import {
     PlusOutlined,
@@ -19,6 +19,7 @@ import { FilterChips } from '../components/FilterChips';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { VcmFilterBar } from '../components/VcmFilterBar';
+import { VcmTabLabel } from '../components/VcmTabLabel';
 import { VcmActionGroup } from '../components/VcmActionGroup';
 
 // React Query Hooks
@@ -495,10 +496,11 @@ const Targets: React.FC = () => {
             title: '',
             key: 'actions',
             width: 80,
-            render: (_: any, record: Target) => (
+            render: (_: any, record: Target & { hasData?: boolean }) => (
                 <VcmActionGroup
                     onEdit={canEdit ? () => handleEdit(record) : undefined}
-                    onDelete={canEdit ? () => handleDelete(record) : undefined}
+                    // Kỳ chưa có chỉ tiêu thì không có bản ghi nào để xoá
+                    onDelete={canEdit && record.hasData ? () => handleDelete(record) : undefined}
                     canEdit={canEdit}
                     canDelete={canEdit}
                     deleteConfirmTitle={t('targets.deleteConfirm')}
@@ -692,19 +694,18 @@ const Targets: React.FC = () => {
 
     return (
         <div className="vcm-page-container">
-            {/* Header - Standardized across the app */}
-            <div className="vcm-premium-header">
-                {/* Decorative circles */}
-                <div className="vcm-header-decorative-circle vcm-circle-1" />
-                <div className="vcm-header-decorative-circle vcm-circle-2" />
-
-                <div className="vcm-header-content">
-                    <h2 className="vcm-header-title">
-                        {t('targets.pageTitle')}
-                    </h2>
-                    <Space>
+            <Tabs
+                className="vcm-tabs"
+                activeKey={activeTab}
+                onChange={setActiveTab}
+                tabBarExtraContent={
+                    <div className="vcm-actions">
+                        {activeTab === 'general' && (
+                            <Select value={generalYear} onChange={setGeneralYear} size="small" style={{ width: 110 }}>
+                                {yearOptions.map((y: string) => <Option key={y} value={y}>{t('targets.year')} {y}</Option>)}
+                            </Select>
+                        )}
                         <Button
-                            type="default"
                             icon={<FileExcelOutlined />}
                             onClick={() => message.info(t('targets.exportExcelDev'))}
                             className="vcm-btn-secondary"
@@ -718,89 +719,17 @@ const Targets: React.FC = () => {
                                 onClick={() => handleCreate(activeTab === 'general' ? 'GENERAL' : 'BRANCH')}
                                 className="vcm-btn-premium"
                             >
-                                {t('targets.addTarget').toUpperCase()}
+                                {t('targets.addTarget')}
                             </Button>
                         )}
-                    </Space>
-                </div>
-            </div>
-
-            {/* Filter Row - đồng bộ style với Contracts/Projects */}
-            <VcmFilterBar>
-                {activeTab === 'general' ? (
-                    <Col xs={24} sm={12} md={6}>
-                        <Select
-                            value={generalYear}
-                            onChange={setGeneralYear}
-                            style={{ width: '100%' }}
-                            placeholder={t('targets.filterYear')}
-                            suffixIcon={<FilterOutlined />}
-                        >
-                            {yearOptions.map((y: string) => <Option key={y} value={y}>{t('targets.year')} {y}</Option>)}
-                        </Select>
-                    </Col>
-                ) : (
-                    <>
-                        <Col xs={24} sm={12} md={6}>
-                            <DatePicker
-                                picker="month"
-                                format="MM/YYYY"
-                                value={branchMonth ? dayjs(`${branchYear}-${branchMonth}`, 'YYYY-MM') : null}
-                                onChange={(date) => {
-                                    if (date) {
-                                        setBranchYear(date.format('YYYY'));
-                                        setBranchMonth(date.format('MM'));
-                                    } else {
-                                        setBranchMonth('');
-                                    }
-                                }}
-                                style={{ width: '100%' }}
-                                placeholder={`${t('targets.filterMonth')}/${t('targets.filterYear')}`}
-                                allowClear
-                            />
-                        </Col>
-                        <Col xs={24} sm={12} md={4}>
-                            <Select
-                                value={branchYear}
-                                onChange={(v) => { setBranchYear(v); setBranchMonth(''); }}
-                                style={{ width: '100%' }}
-                                placeholder={t('targets.filterYear')}
-                                suffixIcon={<FilterOutlined />}
-                            >
-                                {yearOptions.map((y: string) => <Option key={y} value={y}>{t('targets.year')} {y}</Option>)}
-                            </Select>
-                        </Col>
-                        <Col xs={24} sm={12} md={6}>
-                            <Select
-                                value={branchFilter}
-                                onChange={setBranchFilter}
-                                style={{ width: '100%' }}
-                                placeholder={t('targets.filterBranch')}
-                                allowClear
-                                showSearch
-                                optionFilterProp="children"
-                                suffixIcon={<FilterOutlined />}
-                            >
-                                {branches.map((b: any) => <Option key={b.id} value={b.id}>{branchCodeLabel(t, b.code)}</Option>)}
-                            </Select>
-                        </Col>
-                    </>
-                )}
-            </VcmFilterBar>
-            <div style={{ marginBottom: 16 }}>
-                <FilterChips filters={activeFilters} onClearAll={clearAllFilters} />
-            </div>
-
-            {/* Tabs Card - 2 columns layout */}
-            <Card className="targets-card" bodyStyle={{ padding: '16px' }}>
-                <Tabs
-                    activeKey={activeTab}
-                    onChange={setActiveTab}
-                    items={[
-                        {
-                            key: 'general',
-                            label: <span><GlobalOutlined /> {t('targets.generalTab')}</span>,
-                            children: (
+                    </div>
+                }
+                items={[
+                    {
+                        key: 'general',
+                        label: <VcmTabLabel icon={<GlobalOutlined />} text={t('targets.generalTab')} />,
+                        children: (
+                            <Card className="vcm-panel">
                                 <Row gutter={[24, 16]}>
                                     {/* Cột trái: Nguồn việc */}
                                     <Col xs={24} lg={12}>
@@ -839,13 +768,56 @@ const Targets: React.FC = () => {
                                         </div>
                                     </Col>
                                 </Row>
-                            )
-                        },
-                        {
-                            key: 'branch',
-                            label: <span><BankOutlined /> {t('targets.branchTab')}</span>,
-                            children: (
+                            </Card>
+                        )
+                    },
+                    {
+                        key: 'branch',
+                        label: <VcmTabLabel icon={<BankOutlined />} text={t('targets.branchTab')} />,
+                        children: (
+                            <Card className="vcm-panel">
+                                <VcmFilterBar>
+                                    <DatePicker
+                                        picker="month"
+                                        format="MM/YYYY"
+                                        value={branchMonth ? dayjs(`${branchYear}-${branchMonth}`, 'YYYY-MM') : null}
+                                        onChange={(date) => {
+                                            if (date) {
+                                                setBranchYear(date.format('YYYY'));
+                                                setBranchMonth(date.format('MM'));
+                                            } else {
+                                                setBranchMonth('');
+                                            }
+                                        }}
+                                        style={{ width: 130 }}
+                                        placeholder={`${t('targets.filterMonth')}/${t('targets.filterYear')}`}
+                                        allowClear
+                                    />
+                                    <Select
+                                        value={branchYear}
+                                        onChange={(v) => { setBranchYear(v); setBranchMonth(''); }}
+                                        style={{ width: 120 }}
+                                        placeholder={t('targets.filterYear')}
+                                        suffixIcon={<FilterOutlined />}
+                                    >
+                                        {yearOptions.map((y: string) => <Option key={y} value={y}>{t('targets.year')} {y}</Option>)}
+                                    </Select>
+                                    <Select
+                                        value={branchFilter}
+                                        onChange={setBranchFilter}
+                                        style={{ width: 140 }}
+                                        placeholder={t('targets.filterBranch')}
+                                        allowClear
+                                        showSearch
+                                        optionFilterProp="children"
+                                        suffixIcon={<FilterOutlined />}
+                                    >
+                                        {branches.map((b: any) => <Option key={b.id} value={b.id}>{branchCodeLabel(t, b.code)}</Option>)}
+                                    </Select>
+                                </VcmFilterBar>
+                                <FilterChips filters={activeFilters} onClearAll={clearAllFilters} />
                                 <Table
+                                    className="vcm-table"
                                     columns={[
                                         {
                                             title: t('targets.colBranch'),
@@ -1009,11 +981,11 @@ const Targets: React.FC = () => {
                                         );
                                     }}
                                 />
-                            )
-                        }
-                    ]}
-                />
-            </Card>
+                            </Card>
+                        )
+                    }
+                ]}
+            />
 
             {/* Modal */}
             <Modal

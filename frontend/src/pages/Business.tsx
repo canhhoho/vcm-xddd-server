@@ -3,6 +3,7 @@ import { Tabs } from 'antd';
 import { ShopOutlined, HomeOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { usePermissions } from '../hooks/usePermissions';
+import { VcmTabLabel } from '../components/VcmTabLabel';
 import ProspectList from './ProspectList';
 import './Business.css';
 
@@ -24,31 +25,22 @@ const Business: React.FC = () => {
     const tabItems = [
         {
             key: 'b2b',
-            label: <span><ShopOutlined /> {t('business.tabB2B')}</span>,
+            label: <VcmTabLabel icon={<ShopOutlined />} text={t('business.tabB2B')} />,
             children: <ProspectList prospectType="B2B" />,
         },
         {
             key: 'b2c',
-            label: <span><HomeOutlined /> {t('business.tabB2C')}</span>,
+            label: <VcmTabLabel icon={<HomeOutlined />} text={t('business.tabB2C')} />,
             children: <ProspectList prospectType="B2C" />,
         },
     ];
 
     return (
         <div className="vcm-page-container">
-            <div className="vcm-premium-header">
-                <div className="vcm-header-decorative-circle vcm-circle-1" />
-                <div className="vcm-header-decorative-circle vcm-circle-2" />
-                <div className="vcm-header-content">
-                    <h2 className="vcm-header-title">{t('business.pageTitle')}</h2>
-                </div>
-            </div>
-
             <Tabs
                 defaultActiveKey="b2b"
                 items={tabItems}
-                className="vcm-main-tabs"
-                style={{ marginTop: 16 }}
+                className="vcm-tabs"
             />
         </div>
     );

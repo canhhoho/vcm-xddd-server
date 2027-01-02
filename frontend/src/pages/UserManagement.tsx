@@ -8,12 +8,11 @@ import {
     Input,
     Select,
     Tag,
-    Space,
     message,
     Popconfirm,
     Typography,
     Tooltip,
-    Col,
+    Card,
     Dropdown,
     Radio
 } from 'antd';
@@ -43,6 +42,8 @@ import type { ReportColumn } from '../utils/reportExcel';
 import { useFilterSync } from '../hooks/useFilterSync';
 import { VcmFilterBar } from '../components/VcmFilterBar';
 import { FilterChips } from '../components/FilterChips';
+import { VcmTabLabel } from '../components/VcmTabLabel';
+import { LIST_PAGINATION } from '../utils/tablePagination';
 import { VcmActionGroup } from '../components/VcmActionGroup';
 
 // React Query Hooks
@@ -748,47 +749,42 @@ const UserManagement: React.FC = () => {
 
     const renderFilters = () => (
         <VcmFilterBar>
-            <Col xs={24} sm={12} md={8}>
-                <Input
-                    placeholder={t('users.searchPlaceholder')}
-                    prefix={<SearchOutlined />}
-                    value={searchText}
-                    onChange={(e) => setSearchText(e.target.value)}
-                    allowClear
-                />
-            </Col>
-            <Col xs={24} sm={12} md={8}>
-                <Select
-                    placeholder={t('users.filterPosition')}
-                    value={noFilter(selectedPosition) ? undefined : selectedPosition}
-                    onChange={setSelectedPosition}
-                    allowClear
-                    style={{ width: '100%' }}
-                    suffixIcon={<FilterOutlined />}
-                >
-                    <Select.Option value="ALL">{t('common.all')}</Select.Option>
-                    {positions.map((p: Position) => (
-                        <Select.Option key={p.id} value={p.id}>
-                            {positionText(p.code, p.name, t)}
-                        </Select.Option>
-                    ))}
-                </Select>
-            </Col>
-            <Col xs={24} sm={12} md={8}>
-                <Select
-                    placeholder={t('users.filterGroup')}
-                    value={noFilter(selectedCategory) ? undefined : selectedCategory}
-                    onChange={setSelectedCategory}
-                    allowClear
-                    style={{ width: '100%' }}
-                >
-                    {categories.map((cat: string) => (
-                        <Option key={cat} value={cat}>
-                            {categoryLabel(cat, t)}
-                        </Option>
-                    ))}
-                </Select>
-            </Col>
+            <Input
+                className="vcm-toolbar-search"
+                placeholder={t('users.searchPlaceholder')}
+                prefix={<SearchOutlined />}
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                allowClear
+            />
+            <Select
+                placeholder={t('users.filterPosition')}
+                value={noFilter(selectedPosition) ? undefined : selectedPosition}
+                onChange={setSelectedPosition}
+                allowClear
+                style={{ width: 170 }}
+                suffixIcon={<FilterOutlined />}
+            >
+                <Select.Option value="ALL">{t('common.all')}</Select.Option>
+                {positions.map((p: Position) => (
+                    <Select.Option key={p.id} value={p.id}>
+                        {positionText(p.code, p.name, t)}
+                    </Select.Option>
+                ))}
+            </Select>
+            <Select
+                placeholder={t('users.filterGroup')}
+                value={noFilter(selectedCategory) ? undefined : selectedCategory}
+                onChange={setSelectedCategory}
+                allowClear
+                style={{ width: 150 }}
+            >
+                {categories.map((cat: string) => (
+                    <Option key={cat} value={cat}>
+                        {categoryLabel(cat, t)}
+                    </Option>
+                ))}
+            </Select>
         </VcmFilterBar>
     );
 
@@ -1059,106 +1055,88 @@ const UserManagement: React.FC = () => {
 
     return (
         <div className="vcm-page-container">
-            {/* Premium Header - Standardized across the app */}
-            <div className="vcm-premium-header">
-                {/* Decorative circles */}
-                <div className="vcm-header-decorative-circle vcm-circle-1" />
-                <div className="vcm-header-decorative-circle vcm-circle-2" />
-
-                <div className="vcm-header-content">
-                    <h2 className="vcm-header-title">
-                        {t('users.title')}
-                    </h2>
-                    <Space>
-                        <Dropdown
-                            menu={{
-                                items: [
-                                    {
-                                        key: 'users',
-                                        label: t('users.export.users'),
-                                        icon: <TeamOutlined />,
-                                        onClick: handleExportExcel
-                                    },
-                                    {
-                                        key: 'activities',
-                                        label: t('users.export.activities'),
-                                        icon: <HistoryOutlined />,
-                                        onClick: exportActivities
-                                    }
-                                ]
-                            }}
-                            placement="bottomRight"
-                        >
-                            <Button
-                                type="primary"
-                                icon={<FileExcelOutlined />}
-                                className="vcm-btn-secondary"
-                            >
-                                {t('users.exportExcel')}
-                            </Button>
-                        </Dropdown>
-                        <Button
-                            type="primary"
-                            icon={<PlusOutlined />}
-                            onClick={handleCreateUser}
-                            className="vcm-btn-premium"
-                        >
-                            {t('users.modalAddUser').toUpperCase()}
-                        </Button>
-                    </Space>
-                </div>
-            </div>
-
-            {/* Tabs Content */}
             <div className="user-management-content">
                 <Tabs
+                    className="vcm-tabs"
                     activeKey={activeTab}
                     onChange={(key) => setActiveTab(key as 'users' | 'positions' | 'permissions' | 'activities')}
-                    tabBarExtraContent={activeTab === 'permissions' ? (
-                        <Button
-                            type="primary"
-                            icon={<SaveOutlined />}
-                            onClick={handleSavePermissions}
-                            loading={savePermissions.isPending}
-                            disabled={!permissionsDirty || savePermissions.isPending}
-                            className={permissionsDirty ? "vcm-btn-premium" : ""}
-                        >
-                            {permissionsDirty ? t('users.savePermissions') : t('users.saved')}
-                        </Button>
-                    ) : null}
+                    tabBarExtraContent={
+                        <div className="vcm-actions">
+                            {(activeTab === 'users' || activeTab === 'activities') && (
+                                <Dropdown
+                                    menu={{
+                                        items: [
+                                            {
+                                                key: 'users',
+                                                label: t('users.export.users'),
+                                                icon: <TeamOutlined />,
+                                                onClick: handleExportExcel
+                                            },
+                                            {
+                                                key: 'activities',
+                                                label: t('users.export.activities'),
+                                                icon: <HistoryOutlined />,
+                                                onClick: exportActivities
+                                            }
+                                        ]
+                                    }}
+                                    placement="bottomRight"
+                                >
+                                    <Button icon={<FileExcelOutlined />} className="vcm-btn-secondary">
+                                        {t('users.exportExcel')}
+                                    </Button>
+                                </Dropdown>
+                            )}
+                            {activeTab === 'users' && (
+                                <Button type="primary" icon={<PlusOutlined />} onClick={handleCreateUser} className="vcm-btn-premium">
+                                    {t('users.modalAddUser')}
+                                </Button>
+                            )}
+                            {activeTab === 'positions' && (
+                                <Button type="primary" icon={<PlusOutlined />} onClick={handleCreatePosition} className="vcm-btn-premium">
+                                    {t('users.addPosition')}
+                                </Button>
+                            )}
+                            {activeTab === 'permissions' && (
+                                <Button
+                                    type="primary"
+                                    icon={<SaveOutlined />}
+                                    onClick={handleSavePermissions}
+                                    loading={savePermissions.isPending}
+                                    disabled={!permissionsDirty || savePermissions.isPending}
+                                    className={permissionsDirty ? 'vcm-btn-premium' : ''}
+                                    size="small"
+                                >
+                                    {permissionsDirty ? t('users.savePermissions') : t('users.saved')}
+                                </Button>
+                            )}
+                        </div>
+                    }
                     items={[
                         {
                             key: 'users',
                             label: (
-                                <span>
-                                    <TeamOutlined /> {t('users.tabUsers')} ({filteredUsers.length})
-                                </span>
+                                <VcmTabLabel icon={<TeamOutlined />} text={t('users.tabUsers')} count={filteredUsers.length} />
                             ),
                             children: (
-                                <>
+                                <Card className="vcm-panel">
                                     {renderFilters()}
-                                    <div style={{ marginBottom: 16 }}>
-                                        <FilterChips filters={activeFilters} onClearAll={clearAllFilters} />
-                                    </div>
+                                    <FilterChips filters={activeFilters} onClearAll={clearAllFilters} />
                                     <Table
                                         columns={userColumns}
                                         dataSource={filteredUsers}
                                         rowKey="id"
                                         loading={usersLoading}
-                                        pagination={{
-                                            pageSize: 10,
-                                            showSizeChanger: true,
-                                            showTotal: (total) => t('users.totalUsers', { total }),
-                                        }}
+                                        pagination={LIST_PAGINATION}
                                         // 160 tên + 200 email + 140 chức danh + 110 nhóm
                                         // + 130 vai trò + 130 trạng thái + 100 thao tác = 970,
                                         // phần dư tới 1040 dành cho cột mô tả co giãn.
                                         // (Comment cũ ghi 840 vì quên cột trạng thái.)
                                         scroll={{ x: 1040 }}
-                                        className="user-table"
+                                        className="vcm-table"
                                         size="small"
                                     />
-                                </>
+                                </Card>
                             )
                         },
 
@@ -1171,52 +1149,35 @@ const UserManagement: React.FC = () => {
                             // vùng nội dung trống vì items.find() trả undefined.
                             key: 'positions',
                             label: (
-                                <span>
-                                    <IdcardOutlined /> {t('users.tabPositions')} ({positions.length})
-                                </span>
+                                <VcmTabLabel icon={<IdcardOutlined />} text={t('users.tabPositions')} count={positions.length} />
                             ),
                             children: (
-                                <>
-                                    <div style={{ marginBottom: 16 }}>
-                                        <Button
-                                            type="primary"
-                                            icon={<PlusOutlined />}
-                                            onClick={handleCreatePosition}
-                                        >
-                                            {t('users.addPosition')}
-                                        </Button>
-                                    </div>
+                                <Card className="vcm-panel">
                                     <Table
+                                        className="vcm-table"
                                         columns={positionColumns}
                                         dataSource={positions}
                                         rowKey="id"
-                                        pagination={{
-                                            pageSize: 10,
-                                            showSizeChanger: true,
-                                        }}
+                                        pagination={LIST_PAGINATION}
                                         size="small"
                                     />
-                                </>
+                                </Card>
                             )
                         },
 
                         {
                             key: 'permissions',
                             label: (
-                                <span>
-                                    <SafetyCertificateOutlined /> {t('users.tabPermissions')}
-                                </span>
+                                <VcmTabLabel icon={<SafetyCertificateOutlined />} text={t('users.tabPermissions')} />
                             ),
                             children: (
-                                <>
+                                <Card className="vcm-panel">
                                     {/* Bảng này DÙNG CHUNG searchText/position/category với tab
                                         Người dùng (useFilterSync giữ trong URL). Không render
                                         filter bar ở đây thì admin lọc bên tab kia rồi sang đây
                                         thấy bảng thiếu người mà không có gì cho biết đang lọc. */}
                                     {renderFilters()}
-                                    <div style={{ marginBottom: 16 }}>
-                                        <FilterChips filters={activeFilters} onClearAll={clearAllFilters} />
-                                    </div>
+                                    <FilterChips filters={activeFilters} onClearAll={clearAllFilters} />
                                     <div className="permissions-matrix">
                                         <div className="permissions-legend">
                                             <Text type="secondary">{t('users.legendTitle')}</Text>
@@ -1229,11 +1190,7 @@ const UserManagement: React.FC = () => {
                                             dataSource={filteredPermissions}
                                             rowKey="userId"
                                             loading={permissionsLoading}
-                                            pagination={{
-                                                pageSize: 20,
-                                                showSizeChanger: true,
-                                                showTotal: (total) => t('users.totalUsers', { total }),
-                                            }}
+                                            pagination={LIST_PAGINATION}
                                             // 160 tên + 150 chức danh + 130 vai trò
                                             // + 10×116 quyền + 100 "Đặt tất cả" = 1700.
                                             // Cộng từ hằng số, không gõ tay lại con số
@@ -1244,36 +1201,33 @@ const UserManagement: React.FC = () => {
                                             size="small"
                                         />
                                     </div>
-                                </>
+                                </Card>
                             )
                         },
                         {
                             key: 'activities',
                             label: (
-                                <span>
-                                    <HistoryOutlined /> {t('users.activities.tabTitle')}
-                                </span>
+                                <VcmTabLabel icon={<HistoryOutlined />} text={t('users.activities.tabTitle')} />
                             ),
                             children: (
-                                <>
-                                    <div style={{ marginBottom: 16 }}>
-                                        <Space>
-                                            <span style={{ fontStyle: 'italic', color: '#666' }}>{t('users.activities.filterLabel')}</span>
-                                            <Select
-                                                style={{ width: 250 }}
-                                                placeholder={t('users.activities.filterPlaceholder')}
-                                                allowClear
-                                                onChange={setActivityFilterUser}
-                                                showSearch
-                                                optionFilterProp="children"
-                                            >
-                                                {(users || []).map((u: User) => (
-                                                    <Option key={u.email} value={u.email}>{u.name} ({u.email})</Option>
-                                                ))}
-                                            </Select>
-                                        </Space>
-                                    </div>
+                                <Card className="vcm-panel">
+                                    <VcmFilterBar>
+                                        <span className="vcm-toolbar-label">{t('users.activities.filterLabel')}</span>
+                                        <Select
+                                            style={{ width: 250 }}
+                                            placeholder={t('users.activities.filterPlaceholder')}
+                                            allowClear
+                                            onChange={setActivityFilterUser}
+                                            showSearch
+                                            optionFilterProp="children"
+                                        >
+                                            {(users || []).map((u: User) => (
+                                                <Option key={u.email} value={u.email}>{u.name} ({u.email})</Option>
+                                            ))}
+                                        </Select>
+                                    </VcmFilterBar>
                                     <Table
+                                        className="vcm-table"
                                         columns={[
                                             {
                                                 title: t('users.activities.colTime'),
@@ -1316,11 +1270,11 @@ const UserManagement: React.FC = () => {
                                         dataSource={filteredActivities}
                                         rowKey="id"
                                         loading={activitiesLoading}
-                                        pagination={{ pageSize: 20, showSizeChanger: true }}
+                                        pagination={LIST_PAGINATION}
                                         scroll={{ x: 900 }}
                                         size="small"
                                     />
-                                </>
+                                </Card>
                             )
                         }
                     ]}

@@ -4,7 +4,6 @@ import {
     Table,
     Select,
     DatePicker,
-    Col,
     Input,
     Tooltip,
     Button,
@@ -36,6 +35,7 @@ import { compareInvoicesNewestFirst } from '../utils/invoiceSort';
 import { saveErrorText } from '../utils/saveError';
 import { loadedVersion } from '../utils/loadedVersion';
 import { MoneyInput } from '../components/MoneyInput';
+import { LIST_PAGINATION } from '../utils/tablePagination';
 import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
 const { Option } = Select;
@@ -247,7 +247,7 @@ const AllInvoiceList: React.FC = () => {
             title: t('invoices.colContractCode'),
             dataIndex: 'contractCode',
             key: 'contractCode',
-            width: 180,
+            width: 170,
             fixed: 'left' as const,
             render: (text: string, record: Invoice) => (
                 <a
@@ -263,7 +263,7 @@ const AllInvoiceList: React.FC = () => {
             title: t('invoices.colContractName'),
             dataIndex: 'contractName',
             key: 'contractName',
-            width: 280,
+            width: 230,
             render: (text: string, record: Invoice) => (
                 <a
                     onClick={() => handleContractDetail(record.contractId)}
@@ -288,7 +288,7 @@ const AllInvoiceList: React.FC = () => {
             title: t('invoices.colInvoiceNumber'),
             dataIndex: 'invoiceNumber',
             key: 'invoiceNumber',
-            width: 180,
+            width: 150,
             ellipsis: true,
             render: (text: string, record: Invoice) => (
                 <a
@@ -303,7 +303,7 @@ const AllInvoiceList: React.FC = () => {
             title: t('invoices.colInstallment'),
             dataIndex: 'installment',
             key: 'installment',
-            width: 120,
+            width: 110,
             align: 'center' as const,
         },
         {
@@ -311,7 +311,7 @@ const AllInvoiceList: React.FC = () => {
             title: t('invoices.colValueBeforeTax'),
             dataIndex: 'valueBeforeTax',
             key: 'valueBeforeTax',
-            width: 150,
+            width: 140,
             align: 'right' as const,
             render: (val: number) => (
                 <span style={{ fontWeight: 600, color: '#1a1a2e' }}>
@@ -323,7 +323,7 @@ const AllInvoiceList: React.FC = () => {
             title: t('invoices.colValue'),
             dataIndex: 'value',
             key: 'value',
-            width: 150,
+            width: 140,
             align: 'right' as const,
             render: (val: number, record: Invoice) => (
                 <span style={{ color: '#6b7280' }}>
@@ -389,7 +389,7 @@ const AllInvoiceList: React.FC = () => {
         {
             title: t('invoices.colActions'),
             key: 'action',
-            width: 130,
+            width: 110,
             align: 'center' as const,
             fixed: 'right' as const,
             render: (_: any, record: Invoice) => {
@@ -439,97 +439,83 @@ const AllInvoiceList: React.FC = () => {
     ], [t, handleContractDetail]);
 
     return (
-        <Card className="contracts-card">
+        <Card className="contracts-card vcm-panel">
             <VcmFilterBar>
-                <Col xs={24} sm={12} md={6}>
-                    <Input
-                        placeholder={t('invoices.searchPlaceholder')}
-                        prefix={<SearchOutlined />}
-                        value={searchText}
-                        onChange={(e) => setSearchText(e.target.value)}
-                        allowClear
-                    />
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                    <Select
-                        placeholder={t('invoices.filterBranch')}
-                        value={selectedBranch === 'ALL' ? undefined : selectedBranch}
-                        onChange={setSelectedBranch}
-                        allowClear
-                        style={{ width: '100%' }}
-                    >
-                        <Option value="ALL">{t('common.all')}</Option>
-                        {branches.map((b) => (
-                            <Option key={b.id} value={b.id}>
-                                {branchCodeLabel(t, b.code)}
-                            </Option>
-                        ))}
-                    </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                    <DatePicker
-                        picker="month"
-                        placeholder={t('invoices.filterTime')}
-                        value={selectedMonth}
-                        onChange={setSelectedMonth}
-                        style={{ width: '100%' }}
-                        format="MM/YYYY"
-                        allowClear={true}
-                    />
-                </Col>
-                <Col xs={24} sm={12} md={5}>
-                    <Select
-                        placeholder={t('invoices.colInstallment')}
-                        value={selectedInstallment === 'ALL' ? undefined : selectedInstallment}
-                        onChange={setSelectedInstallment}
-                        allowClear
-                        style={{ width: '100%' }}
-                    >
-                        <Option value="ALL">{t('common.all')}</Option>
-                        <Option value="Adv">Adv</Option>
-                        <Option value="1st">1st</Option>
-                        <Option value="2nd">2nd</Option>
-                        <Option value="3rd">3rd</Option>
-                        <Option value="4th">4th</Option>
-                        <Option value="5th">5th</Option>
-                        <Option value="Final">Final</Option>
-                    </Select>
-                </Col>
-                <Col xs={24} sm={12} md={5}>
-                    <Select
-                        placeholder={t('contracts.colProgress')}
-                        value={selectedProgress === 'ALL' ? undefined : selectedProgress}
-                        onChange={setSelectedProgress}
-                        allowClear
-                        style={{ width: '100%' }}
-                    >
-                        <Option value="ALL">{t('common.all')}</Option>
-                        <Option value="unpaid">{t('invoices.statusUnpaid')} (0%)</Option>
-                        <Option value="partial">1% - 99%</Option>
-                        <Option value="paid">{t('invoices.statusPaid')} (100%)</Option>
-                    </Select>
-                </Col>
+                <Input
+                    className="vcm-toolbar-search"
+                    placeholder={t('invoices.searchPlaceholder')}
+                    prefix={<SearchOutlined />}
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                    allowClear
+                />
+                <Select
+                    placeholder={t('invoices.filterBranch')}
+                    value={selectedBranch === 'ALL' ? undefined : selectedBranch}
+                    onChange={setSelectedBranch}
+                    allowClear
+                    style={{ width: 140 }}
+                >
+                    <Option value="ALL">{t('common.all')}</Option>
+                    {branches.map((b) => (
+                        <Option key={b.id} value={b.id}>
+                            {branchCodeLabel(t, b.code)}
+                        </Option>
+                    ))}
+                </Select>
+                <DatePicker
+                    picker="month"
+                    placeholder={t('invoices.filterTime')}
+                    value={selectedMonth}
+                    onChange={setSelectedMonth}
+                    style={{ width: 130 }}
+                    format="MM/YYYY"
+                    allowClear={true}
+                />
+                <Select
+                    placeholder={t('invoices.colInstallment')}
+                    value={selectedInstallment === 'ALL' ? undefined : selectedInstallment}
+                    onChange={setSelectedInstallment}
+                    allowClear
+                    style={{ width: 155 }}
+                >
+                    <Option value="ALL">{t('common.all')}</Option>
+                    <Option value="Adv">Adv</Option>
+                    <Option value="1st">1st</Option>
+                    <Option value="2nd">2nd</Option>
+                    <Option value="3rd">3rd</Option>
+                    <Option value="4th">4th</Option>
+                    <Option value="5th">5th</Option>
+                    <Option value="Final">Final</Option>
+                </Select>
+                <Select
+                    placeholder={t('contracts.colProgress')}
+                    value={selectedProgress === 'ALL' ? undefined : selectedProgress}
+                    onChange={setSelectedProgress}
+                    allowClear
+                    style={{ width: 160 }}
+                >
+                    <Option value="ALL">{t('common.all')}</Option>
+                    <Option value="unpaid">{t('invoices.statusUnpaid')} (0%)</Option>
+                    <Option value="partial">1% - 99%</Option>
+                    <Option value="paid">{t('invoices.statusPaid')} (100%)</Option>
+                </Select>
             </VcmFilterBar>
 
-            <div style={{ padding: '0 16px' }}>
-                <FilterChips filters={activeFilters} onClearAll={clearAllFilters} />
-            </div>
+            <FilterChips filters={activeFilters} onClearAll={clearAllFilters} />
 
             <LoadErrorAlert title={t('invoices.loadError')} error={error} onRetry={refetch} retrying={isFetching} />
 
             <Table
+                className="vcm-table"
                 columns={columns}
                 dataSource={filteredInvoices}
                 locale={error ? { emptyText: '—' } : undefined} // tải lỗi thì không được nói "Trống"
                 rowKey="id"
                 loading={isLoading}
                 // y: khung cuộn dọc riêng cho bảng, dòng tiêu đề đứng yên khi cuộn
-                scroll={{ x: 1400, y: 'max(360px, calc(100vh - 380px))' }}
-                pagination={{
-                    pageSize: 10,
-                    showSizeChanger: true,
-                    showTotal: (total) => t('invoices.totalInvoices', { total }),
-                }}
+                scroll={{ x: 1400, y: 'max(360px, calc(100vh - 305px))' }}
+                pagination={LIST_PAGINATION}
             />
 
             <Modal

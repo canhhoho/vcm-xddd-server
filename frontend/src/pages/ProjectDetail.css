@@ -70,7 +70,7 @@
     gap: 4px;
 }
 
-/* 20px cho khớp .vcm-header-title mà 7 trang khác dùng.
+/* 20px cho khớp cỡ tiêu đề chung trước đây của các trang.
    max-width 1000px: tên dự án dài nhất đang gặp cần 947px để nằm một dòng, mà
    khối cha ở màn 1600 có 1022px — để 900px là ép xuống hai dòng một cách vô ích,
    mỗi dòng thừa tốn 26px ngay phía trên bảng. Màn hẹp vẫn tự xuống dòng. */

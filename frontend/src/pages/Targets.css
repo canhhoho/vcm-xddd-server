@@ -6,40 +6,6 @@
     color: rgba(255, 255, 255, 0.5) !important;
 }
 
-/* Target Tab Styles */
-.targets-card {
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.targets-card .ant-tabs-nav {
-    margin-bottom: 0;
-    padding: 0 8px;
-}
-
-.targets-card .ant-tabs-tab {
-    padding: 12px 20px !important;
-    font-weight: 500;
-}
-
-.targets-card .ant-tabs-tab-active {
-    font-weight: 600 !important;
-}
-
-.targets-card .ant-tabs-ink-bar {
-    background: #E11D2E !important;
-    height: 3px !important;
-}
-
-/* Filter section - đồng bộ style với Branches, Contracts, User */
-.targets-filters {
-    margin-bottom: 16px;
-    padding: 16px;
-    background: #FAFAFA;
-    border-radius: 8px;
-    border: 1px solid #E5E7EB;
-}
-
 /* Table row hover */
 .ant-table-tbody>tr:hover>td {
     background: #fafafa !important;
@@ -91,13 +57,6 @@
     font-weight: 600;
     font-size: 14px;
     letter-spacing: 0.5px;
-}
-
-.targets-column .targets-filters {
-    margin: 0;
-    border-radius: 0;
-    border: none;
-    border-bottom: 1px solid #E5E7EB;
 }
 
 .targets-column .ant-table {

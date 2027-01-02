@@ -13,6 +13,7 @@ import type { Department, ModuleAccess } from '../types';
 import { BRAND_COLORS } from '../styles/brandIdentity';
 import MonthlyPlanSection from '../components/MonthlyPlanSection';
 import ExportMonthButton from '../components/plan/ExportMonthButton';
+import { VcmTabLabel } from '../components/VcmTabLabel';
 import DepartmentPlan from './DepartmentPlan';
 import './Business.css';
 
@@ -70,9 +71,9 @@ const Plans: React.FC = () => {
 
         return {
             key,
-            label: <span>{icon} {t(`plans.departments.${key}`)}</span>,
+            label: <VcmTabLabel icon={icon} text={t(`plans.departmentTabs.${key}`)} />,
             children: (
-                <div>
+                <div className="vcm-tab-pane">
                     <MonthlyPlanSection
                         department={key}
                         selectedMonth={selectedMonth}
@@ -98,24 +99,20 @@ const Plans: React.FC = () => {
 
     return (
         <div className="vcm-page-container">
-            <div className="vcm-premium-header">
-                <div className="vcm-header-decorative-circle vcm-circle-1" />
-                <div className="vcm-header-decorative-circle vcm-circle-2" />
-                <div className="vcm-header-content" style={{ flexWrap: 'wrap', gap: 8 }}>
-                    <h2 className="vcm-header-title" style={{ marginBottom: 0 }}>{t('plans.pageTitle')}</h2>
-
-                    {/* Month Navigator */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Tabs
+                activeKey={activeTab}
+                onChange={setActiveTab}
+                items={tabItems}
+                className="vcm-tabs"
+                tabBarExtraContent={
+                    <div className="vcm-actions">
                         <Button
                             icon={<LeftOutlined />}
                             size="small"
                             onClick={() => setSelectedMonth(m => m.subtract(1, 'month'))}
                             title={t('plans.prevMonth')}
                         />
-                        <span style={{
-                            minWidth: 90, textAlign: 'center', fontWeight: 700,
-                            fontSize: 14, color: BRAND_COLORS.slate800,
-                        }}>
+                        <span style={{ minWidth: 64, textAlign: 'center', fontWeight: 700, color: BRAND_COLORS.slate800 }}>
                             {selectedMonth.format('MM/YYYY')}
                         </span>
                         <Button
@@ -124,11 +121,7 @@ const Plans: React.FC = () => {
                             onClick={() => setSelectedMonth(m => m.add(1, 'month'))}
                             title={t('plans.nextMonth')}
                         />
-                        <Button
-                            size="small"
-                            onClick={() => setSelectedMonth(dayjs().startOf('month'))}
-                            style={{ marginLeft: 2 }}
-                        >
+                        <Button size="small" onClick={() => setSelectedMonth(dayjs().startOf('month'))}>
                             {t('plans.today')}
                         </Button>
                         {activeTab && (
@@ -138,15 +131,7 @@ const Plans: React.FC = () => {
                             />
                         )}
                     </div>
-                </div>
-            </div>
-
-            <Tabs
-                activeKey={activeTab}
-                onChange={setActiveTab}
-                items={tabItems}
-                className="vcm-main-tabs"
-                style={{ marginTop: 16 }}
+                }
             />
         </div>
     );

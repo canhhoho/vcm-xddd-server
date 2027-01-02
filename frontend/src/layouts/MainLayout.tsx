@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Layout, Menu, Avatar, Dropdown, Button, Tooltip, Drawer, Grid } from 'antd';
+import { Layout, Menu, Avatar, Dropdown, Button, Tooltip, Drawer, Grid, Segmented } from 'antd';
 import {
     DashboardOutlined,
     FileTextOutlined,
@@ -9,7 +9,6 @@ import {
     LogoutOutlined,
     SettingOutlined,
     AimOutlined,
-    GlobalOutlined,
     KeyOutlined,
     MenuFoldOutlined,
     MenuUnfoldOutlined,
@@ -35,7 +34,18 @@ const DEVELOPER_CONTACT = 'Canhhv1@viettel.com.vn';
 // Ngày build tự đổi mỗi lần phát hành, kể cả khi quên tăng số version trong package.json.
 const BUILD_TIME = dayjs(__BUILD_TIME__);
 
+/** Tên người đang đăng nhập; tài khoản chưa có tên thì hiện email. */
+const readDisplayName = (): string => {
+    try {
+        const user = JSON.parse(localStorage.getItem('user') || 'null');
+        return user?.name || user?.email || 'User';
+    } catch {
+        return 'User';
+    }
+};
+
 const MainLayout: React.FC = () => {
+    const displayName = readDisplayName();
     const [collapsed, setCollapsed] = useState(false);
     const [changePasswordOpen, setChangePasswordOpen] = useState(false);
     const navigate = useNavigate();
@@ -46,11 +56,6 @@ const MainLayout: React.FC = () => {
 
     // Layout này bọc mọi route đã đăng nhập nên là chỗ duy nhất cần gắn heartbeat.
     useHeartbeat();
-
-    const toggleLanguage = () => {
-        const newLang = i18n.language === 'vi' ? 'en' : 'vi';
-        i18n.changeLanguage(newLang);
-    };
 
     const menuItems: MenuProps['items'] = useMemo(() => {
         const items: MenuProps['items'] = [
@@ -287,33 +292,21 @@ const MainLayout: React.FC = () => {
                         </div>
                     </div>
                     <div className="header-actions">
-                        <Tooltip title={i18n.language === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}>
-                            <Button
-                                type="text"
-                                icon={<GlobalOutlined />}
-                                onClick={toggleLanguage}
-                                style={{ color: '#E11D2E', fontWeight: 600, fontSize: 13 }}
-                            >
-                                {i18n.language === 'vi' ? 'EN' : 'VN'}
-                            </Button>
-                        </Tooltip>
+                        <Segmented
+                            size="small"
+                            className="lang-switch"
+                            aria-label={t('layout.language')}
+                            value={i18n.language === 'en' ? 'en' : 'vi'}
+                            onChange={(lang) => i18n.changeLanguage(lang)}
+                            options={[{ label: 'VI', value: 'vi' }, { label: 'EN', value: 'en' }]}
+                        />
                         <OnlineUsersBadge />
                         <NotificationBell />
                         <Dropdown menu={{ items: userMenuItems, onClick: handleUserMenuClick }} placement="bottomRight">
                             <div className="user-info">
                                 <Avatar icon={<UserOutlined />} className="user-avatar" />
                                 {!isMobile && (
-                                    <span className="user-name">
-                                        {(() => {
-                                            try {
-                                                const userStr = localStorage.getItem('user');
-                                                const user = userStr ? JSON.parse(userStr) : null;
-                                                return user?.email || 'User';
-                                            } catch {
-                                                return 'User';
-                                            }
-                                        })()}
-                                    </span>
+                                    <span className="user-name" title={displayName}>{displayName}</span>
                                 )}
                             </div>
                         </Dropdown>

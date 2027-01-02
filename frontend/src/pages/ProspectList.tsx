@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import {
-    Card, Table, Button, Input, Select, Modal, Form, InputNumber, DatePicker, Tag, message, Col, Tooltip,
+    Card, Table, Button, Input, Select, Modal, Form, InputNumber, DatePicker, Tag, message, Tooltip,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { PlusOutlined, SearchOutlined, FileExcelOutlined } from '@ant-design/icons';
@@ -14,6 +14,7 @@ import { VcmActionGroup } from '../components/VcmActionGroup';
 import type { Prospect, Province } from '../types';
 import { exportReportExcel } from '../utils/reportExcel';
 import type { ReportColumn } from '../utils/reportExcel';
+import { LIST_PAGINATION } from '../utils/tablePagination';
 import { branchCodeLabel } from '../utils/branchLabel';
 
 const { Option } = Select;
@@ -269,56 +270,51 @@ const ProspectList: React.FC<ProspectListProps> = ({ prospectType = 'B2B' }) => 
     ], [t, canEdit, branches]);
 
     return (
-        <Card className="contracts-card">
-            <VcmFilterBar>
-                <Col xs={24} sm={12} md={8}>
-                    <Input
-                        placeholder={t('business.prospects.searchPlaceholder')}
-                        prefix={<SearchOutlined />}
-                        value={searchText}
-                        onChange={e => setSearchText(e.target.value)}
-                        allowClear
-                    />
-                </Col>
-                <Col xs={24} sm={12} md={5}>
-                    <Select placeholder={t('business.prospects.status')} value={filterStatus} onChange={setFilterStatus} allowClear style={{ width: '100%' }}>
-                        <Option value="ALL">{t('common.all')}</Option>
-                        {['NEW', 'CONTACTED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST'].map(s => (
-                            <Option key={s} value={s}>{t(`business.prospects.statusOptions.${s}`)}</Option>
-                        ))}
-                    </Select>
-                </Col>
-                <Col xs={24} sm={12} md={5}>
-                    <Select placeholder={t('business.prospects.priority')} value={filterPriority} onChange={setFilterPriority} allowClear style={{ width: '100%' }}>
-                        <Option value="ALL">{t('common.all')}</Option>
-                        {['HIGH', 'MEDIUM', 'LOW'].map(p => (
-                            <Option key={p} value={p}>{t(`business.prospects.priorityOptions.${p}`)}</Option>
-                        ))}
-                    </Select>
-                </Col>
-                <Col xs={24} sm={12} md={6} style={{ textAlign: 'right', display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                    <Button icon={<FileExcelOutlined />} onClick={handleExportExcel} style={{ color: '#52c41a', borderColor: '#52c41a' }}>
+        <Card className="contracts-card vcm-panel">
+            <VcmFilterBar extra={
+                <>
+                    <Button icon={<FileExcelOutlined />} onClick={handleExportExcel} className="vcm-btn-secondary">
                         Excel
                     </Button>
                     {canEdit && (
-                        <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
+                        <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd} className="vcm-btn-premium">
                             {t('business.prospects.addNew')}
                         </Button>
                     )}
-                </Col>
+                </>
+            }>
+                <Input
+                    className="vcm-toolbar-search"
+                    placeholder={t('business.prospects.searchPlaceholder')}
+                    prefix={<SearchOutlined />}
+                    value={searchText}
+                    onChange={e => setSearchText(e.target.value)}
+                    allowClear
+                />
+                <Select placeholder={t('business.prospects.status')} value={filterStatus} onChange={setFilterStatus} allowClear style={{ width: 150 }}>
+                    <Option value="ALL">{t('common.all')}</Option>
+                    {['NEW', 'CONTACTED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST'].map(s => (
+                        <Option key={s} value={s}>{t(`business.prospects.statusOptions.${s}`)}</Option>
+                    ))}
+                </Select>
+                <Select placeholder={t('business.prospects.priority')} value={filterPriority} onChange={setFilterPriority} allowClear style={{ width: 130 }}>
+                    <Option value="ALL">{t('common.all')}</Option>
+                    {['HIGH', 'MEDIUM', 'LOW'].map(p => (
+                        <Option key={p} value={p}>{t(`business.prospects.priorityOptions.${p}`)}</Option>
+                    ))}
+                </Select>
             </VcmFilterBar>
 
-            <div style={{ padding: '0 16px' }}>
-                <Table
-                    dataSource={filteredData}
-                    columns={columns}
-                    rowKey="id"
-                    loading={loading}
-                    size="small"
-                    scroll={{ x: 'max-content' }}
-                    pagination={{ pageSize: 20, showSizeChanger: true, showTotal: (total) => `${total}` }}
-                />
-            </div>
+            <Table
+                className="vcm-table"
+                dataSource={filteredData}
+                columns={columns}
+                rowKey="id"
+                loading={loading}
+                size="small"
+                scroll={{ x: 'max-content' }}
+                pagination={LIST_PAGINATION}
+            />
 
             <Modal
                 title={editingRecord ? t('business.prospects.editTitle') : t('business.prospects.addTitle')}

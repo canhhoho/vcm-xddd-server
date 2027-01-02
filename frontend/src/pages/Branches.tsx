@@ -10,9 +10,10 @@ import {
 import { apiService } from '../services/api';
 import type { ColumnsType } from 'antd/es/table';
 
-import './Branches.css';
 import { usePermissions } from '../hooks/usePermissions';
 import { VcmFilterBar } from '../components/VcmFilterBar';
+import { VcmTabLabel } from '../components/VcmTabLabel';
+import { LIST_PAGINATION } from '../utils/tablePagination';
 import { VcmActionGroup } from '../components/VcmActionGroup';
 import { useBranches, useStaff, useBranchMutations, useStaffMutations, useCollaborators, useCollaboratorMutations, usePartners, usePartnerMutations } from '../hooks/useBranches';
 import { useAppConfig } from '../hooks/useAppConfig';
@@ -600,227 +601,193 @@ const Branches: React.FC = () => {
     // Staff Filters Component
     const renderStaffFilters = () => (
         <VcmFilterBar>
-            <Col xs={24} sm={12} md={8}>
-                <Input
-                    placeholder={t('branches.searchPlaceholder')}
-                    prefix={<SearchOutlined />}
-                    value={searchText}
-                    onChange={(e) => setSearchText(e.target.value)}
-                    allowClear
-                />
-            </Col>
-            <Col xs={24} sm={12} md={8}>
-                <Select
-                    placeholder={t('branches.filterBranch')}
-                    value={selectedBranchFilter === 'ALL' ? undefined : selectedBranchFilter}
-                    onChange={setSelectedBranchFilter}
-                    allowClear
-                    style={{ width: '100%' }}
-                    suffixIcon={<FilterOutlined />}
-                >
-                    <Select.Option value="ALL">{t('common.all')}</Select.Option>
-                    {branches.map((b: Branch) => (
-                        <Select.Option key={b.id} value={b.id}>
-                            {branchCodeLabel(t, b.code)}
-                        </Select.Option>
-                    ))}
-                </Select>
-            </Col>
-            <Col xs={24} sm={12} md={8}>
-                <Select
-                    placeholder={t('branches.filterPosition')}
-                    value={selectedPositionFilter === 'ALL' ? undefined : selectedPositionFilter}
-                    onChange={setSelectedPositionFilter}
-                    allowClear
-                    style={{ width: '100%' }}
-                >
-                    <Select.Option value="ALL">{t('common.all')}</Select.Option>
-                    {positionOptions.map((p: any) => (
-                        <Select.Option key={p.value} value={p.value}>
-                            <Tag color={p.color} style={{ marginRight: 8 }}>{p.label}</Tag>
-                        </Select.Option>
-                    ))}
-                </Select>
-            </Col>
+            <Input
+                className="vcm-toolbar-search"
+                placeholder={t('branches.searchPlaceholder')}
+                prefix={<SearchOutlined />}
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                allowClear
+            />
+            <Select
+                placeholder={t('branches.filterBranch')}
+                value={selectedBranchFilter === 'ALL' ? undefined : selectedBranchFilter}
+                onChange={setSelectedBranchFilter}
+                allowClear
+                style={{ width: 140 }}
+                suffixIcon={<FilterOutlined />}
+            >
+                <Select.Option value="ALL">{t('common.all')}</Select.Option>
+                {branches.map((b: Branch) => (
+                    <Select.Option key={b.id} value={b.id}>
+                        {branchCodeLabel(t, b.code)}
+                    </Select.Option>
+                ))}
+            </Select>
+            <Select
+                placeholder={t('branches.filterPosition')}
+                value={selectedPositionFilter === 'ALL' ? undefined : selectedPositionFilter}
+                onChange={setSelectedPositionFilter}
+                allowClear
+                style={{ width: 160 }}
+            >
+                <Select.Option value="ALL">{t('common.all')}</Select.Option>
+                {positionOptions.map((p: any) => (
+                    <Select.Option key={p.value} value={p.value}>
+                        <Tag color={p.color} style={{ marginRight: 8 }}>{p.label}</Tag>
+                    </Select.Option>
+                ))}
+            </Select>
         </VcmFilterBar>
     );
 
     const renderCollaboratorFilters = () => (
         <VcmFilterBar>
-            <Col xs={24} sm={12} md={10}>
-                <Input
-                    placeholder={t('branches.collabSearchPlaceholder')}
-                    prefix={<SearchOutlined />}
-                    value={collabSearchText}
-                    onChange={(e) => setCollabSearchText(e.target.value)}
-                    allowClear
-                />
-            </Col>
-            <Col xs={24} sm={12} md={8}>
-                <Select
-                    placeholder={t('branches.filterBranch')}
-                    value={collabBranchFilter === 'ALL' ? undefined : collabBranchFilter}
-                    onChange={setCollabBranchFilter}
-                    allowClear
-                    style={{ width: '100%' }}
-                    suffixIcon={<FilterOutlined />}
-                >
-                    <Select.Option value="ALL">{t('common.all')}</Select.Option>
-                    {branches.map((b: Branch) => (
-                        <Select.Option key={b.id} value={b.id}>
-                            {branchCodeLabel(t, b.code)}
-                        </Select.Option>
-                    ))}
-                </Select>
-            </Col>
+            <Input
+                className="vcm-toolbar-search"
+                placeholder={t('branches.collabSearchPlaceholder')}
+                prefix={<SearchOutlined />}
+                value={collabSearchText}
+                onChange={(e) => setCollabSearchText(e.target.value)}
+                allowClear
+            />
+            <Select
+                placeholder={t('branches.filterBranch')}
+                value={collabBranchFilter === 'ALL' ? undefined : collabBranchFilter}
+                onChange={setCollabBranchFilter}
+                allowClear
+                style={{ width: 140 }}
+                suffixIcon={<FilterOutlined />}
+            >
+                <Select.Option value="ALL">{t('common.all')}</Select.Option>
+                {branches.map((b: Branch) => (
+                    <Select.Option key={b.id} value={b.id}>
+                        {branchCodeLabel(t, b.code)}
+                    </Select.Option>
+                ))}
+            </Select>
         </VcmFilterBar>
     );
 
     const renderPartnerFilters = () => (
         <VcmFilterBar>
-            <Col xs={24} sm={12} md={8}>
-                <Input
-                    placeholder={t('branches.partnerSearchPlaceholder')}
-                    prefix={<SearchOutlined />}
-                    value={partnerSearchText}
-                    onChange={(e) => setPartnerSearchText(e.target.value)}
-                    allowClear
-                />
-            </Col>
-            <Col xs={24} sm={12} md={8}>
-                <Select
-                    placeholder={t('branches.filterPartnerType')}
-                    value={partnerTypeFilter === 'ALL' ? undefined : partnerTypeFilter}
-                    onChange={setPartnerTypeFilter}
-                    allowClear
-                    style={{ width: '100%' }}
-                    suffixIcon={<FilterOutlined />}
-                >
-                    <Select.Option value="ALL">{t('common.all')}</Select.Option>
-                    <Select.Option value="LABOR"><Tag color="#fa8c16">{t('branches.partnerTypeLABOR')}</Tag></Select.Option>
-                    <Select.Option value="MATERIAL"><Tag color="#52c41a">{t('branches.partnerTypeMATERIAL')}</Tag></Select.Option>
-                    <Select.Option value="EQUIPMENT"><Tag color="#1890ff">{t('branches.partnerTypeEQUIPMENT')}</Tag></Select.Option>
-                </Select>
-            </Col>
-            <Col xs={24} sm={12} md={8}>
-                <Select
-                    placeholder={t('branches.filterBranch')}
-                    value={partnerBranchFilter === 'ALL' ? undefined : partnerBranchFilter}
-                    onChange={setPartnerBranchFilter}
-                    allowClear
-                    style={{ width: '100%' }}
-                    suffixIcon={<FilterOutlined />}
-                >
-                    <Select.Option value="ALL">{t('common.all')}</Select.Option>
-                    {branches.map((b: Branch) => (
-                        <Select.Option key={b.id} value={b.id}>{branchCodeLabel(t, b.code)}</Select.Option>
-                    ))}
-                </Select>
-            </Col>
+            <Input
+                className="vcm-toolbar-search"
+                placeholder={t('branches.partnerSearchPlaceholder')}
+                prefix={<SearchOutlined />}
+                value={partnerSearchText}
+                onChange={(e) => setPartnerSearchText(e.target.value)}
+                allowClear
+            />
+            <Select
+                placeholder={t('branches.filterPartnerType')}
+                value={partnerTypeFilter === 'ALL' ? undefined : partnerTypeFilter}
+                onChange={setPartnerTypeFilter}
+                allowClear
+                style={{ width: 150 }}
+                suffixIcon={<FilterOutlined />}
+            >
+                <Select.Option value="ALL">{t('common.all')}</Select.Option>
+                <Select.Option value="LABOR"><Tag color="#fa8c16">{t('branches.partnerTypeLABOR')}</Tag></Select.Option>
+                <Select.Option value="MATERIAL"><Tag color="#52c41a">{t('branches.partnerTypeMATERIAL')}</Tag></Select.Option>
+                <Select.Option value="EQUIPMENT"><Tag color="#1890ff">{t('branches.partnerTypeEQUIPMENT')}</Tag></Select.Option>
+            </Select>
+            <Select
+                placeholder={t('branches.filterBranch')}
+                value={partnerBranchFilter === 'ALL' ? undefined : partnerBranchFilter}
+                onChange={setPartnerBranchFilter}
+                allowClear
+                style={{ width: 140 }}
+                suffixIcon={<FilterOutlined />}
+            >
+                <Select.Option value="ALL">{t('common.all')}</Select.Option>
+                {branches.map((b: Branch) => (
+                    <Select.Option key={b.id} value={b.id}>{branchCodeLabel(t, b.code)}</Select.Option>
+                ))}
+            </Select>
         </VcmFilterBar>
     );
 
     const tabItems = [
         {
             key: 'collaborators',
-            label: <span><TeamOutlined /> {t('branches.tabCollaborators')}</span>,
+            label: <VcmTabLabel icon={<TeamOutlined />} text={t('branches.tabCollaborators')} count={collaborators.length || undefined} />,
             children: (
-                <>
+                <Card className="vcm-panel">
                     {renderCollaboratorFilters()}
-                    <div style={{ padding: '0 16px 8px' }}>
-                        <FilterChips filters={collabActiveFilters} onClearAll={clearCollabFilters} />
-                    </div>
+                    <FilterChips filters={collabActiveFilters} onClearAll={clearCollabFilters} />
                     <Table
                         columns={collaboratorColumns}
                         dataSource={filteredCollaborators}
                         rowKey="id"
                         loading={loading}
-                        pagination={{
-                            pageSize: 10,
-                            showSizeChanger: true,
-                            showTotal: (total) => t('branches.totalCollaborators', { total }),
-                        }}
+                        pagination={LIST_PAGINATION}
                         size="small"
-                        bordered
                         scroll={{ x: 1200 }}
-                        className="branches-table"
+                        className="vcm-table"
                     />
-                </>
+                </Card>
             )
         },
         {
             key: 'partners',
-            label: <span><ShopOutlined /> {t('branches.tabPartners')}</span>,
+            label: <VcmTabLabel icon={<ShopOutlined />} text={t('branches.tabPartners')} count={partners.length || undefined} />,
             children: (
-                <>
+                <Card className="vcm-panel">
                     {renderPartnerFilters()}
                     <Table
                         columns={partnerColumns}
                         dataSource={filteredPartners}
                         rowKey="id"
                         loading={loading}
-                        pagination={{
-                            pageSize: 10,
-                            showSizeChanger: true,
-                            showTotal: (total) => t('branches.totalPartners', { total }),
-                        }}
+                        pagination={LIST_PAGINATION}
                         size="small"
-                        bordered
                         scroll={{ x: 1100 }}
-                        className="branches-table"
+                        className="vcm-table"
                     />
-                </>
+                </Card>
             )
         },
         {
             key: 'staff',
-            label: <span><UserOutlined /> {t('branches.tabStaff')}</span>,
+            label: <VcmTabLabel icon={<UserOutlined />} text={t('branches.tabStaff')} count={staff.length || undefined} />,
             children: (
-                <>
+                <Card className="vcm-panel">
                     {renderStaffFilters()}
-                    <div style={{ padding: '0 16px 8px' }}>
-                        <FilterChips filters={staffActiveFilters} onClearAll={clearStaffFilters} />
-                    </div>
+                    <FilterChips filters={staffActiveFilters} onClearAll={clearStaffFilters} />
                     <Table
                         columns={staffColumns}
                         dataSource={filteredStaff}
                         rowKey="id"
                         loading={loading}
-                        pagination={{
-                            pageSize: 10,
-                            showSizeChanger: true,
-                            showTotal: (total) => t('branches.totalStaff', { total }),
-                        }}
+                        pagination={LIST_PAGINATION}
                         size="small"
-                        bordered
                         scroll={{ x: 900 }}
-                        className="branches-table"
+                        className="vcm-table"
                     />
-                </>
+                </Card>
             )
         },
         {
             key: 'branches',
-            label: <span><BankOutlined /> {t('branches.tabBranches')}</span>,
+            label: <VcmTabLabel icon={<BankOutlined />} text={t('branches.tabBranches')} count={branches.length || undefined} />,
             children: (
-                <Table columns={branchColumns} dataSource={branches} rowKey="id" loading={loading} pagination={false} size="small" bordered scroll={{ x: 600 }} className="branches-table" />
+                <Card className="vcm-panel">
+                    <Table columns={branchColumns} dataSource={branches} rowKey="id" loading={loading} pagination={false} size="small" scroll={{ x: 600 }} className="vcm-table" />
+                </Card>
             )
         }
     ];
 
     return (
         <div className="vcm-page-container">
-            {/* Premium Header - Standardized across the app */}
-            <div className="vcm-premium-header">
-                {/* Decorative circles */}
-                <div className="vcm-header-decorative-circle vcm-circle-1" />
-                <div className="vcm-header-decorative-circle vcm-circle-2" />
-
-                <div className="vcm-header-content">
-                    <h2 className="vcm-header-title">
-                        {t('branches.title')}
-                    </h2>
-                    {canEdit && (
+            <Tabs
+                className="vcm-tabs"
+                activeKey={activeTab}
+                onChange={setActiveTab}
+                items={tabItems}
+                tabBarExtraContent={canEdit && (
+                    <div className="vcm-actions">
                         <Button
                             type="primary"
                             icon={<PlusOutlined />}
@@ -837,14 +804,9 @@ const Branches: React.FC = () => {
                                 : activeTab === 'partners' ? t('branches.addPartner')
                                 : t('branches.addCollaborator')}
                         </Button>
-                    )}
-                </div>
-            </div>
-
-            {/* Tabs Card */}
-            <Card className="branches-card" bodyStyle={{ padding: '0 16px 16px' }}>
-                <Tabs activeKey={activeTab} onChange={setActiveTab} items={tabItems} />
-            </Card>
+                    </div>
+                )}
+            />
 
             {/* Branch Modal */}
             <Modal
