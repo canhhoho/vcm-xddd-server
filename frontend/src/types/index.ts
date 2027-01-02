@@ -207,8 +207,14 @@ export interface DashboardKPI {
     nguonViec: { value: number; valueYTD?: number; targetYTD?: number; valueAllTime?: number; mom: number; achievedPct: number; target: number; yearPct: number; unit?: string };
     doanhThu: { value: number; valueYTD?: number; targetYTD?: number; valueAllTime?: number; valueSuffix?: string; mom: number; achievedPct: number; target: number; yearPct: number; unit?: string };
     thuTien: { value: number; valueYTD?: number; targetYTD?: number; valueAllTime?: number; target?: number; achievedPct?: number; mom: number; yearPct: number };
-    /** Số hợp đồng ký trong kỳ (theo ngày ký), không phải số dòng ở trang Dự án */
-    duAn: { signedMonth: number; signedYear: number; signedAllTime: number };
+    /**
+     * Số hợp đồng trong kỳ, không phải số dòng ở trang Dự án. signed* theo ngày ký;
+     * completed* là hợp đồng trạng thái DONE, theo ngày kết thúc.
+     */
+    duAn: {
+        signedMonth: number; signedYear: number; signedAllTime: number;
+        completedMonth: number; completedYear: number; completedAllTime: number;
+    };
 }
 
 export interface MonthlyTrend {

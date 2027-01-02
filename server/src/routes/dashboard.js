@@ -68,6 +68,18 @@ router.get('/stats', async (req, res, next) => {
         FROM contracts WHERE EXTRACT(YEAR FROM start_date) = $1 AND EXTRACT(MONTH FROM start_date) = $2
       `, [year, month]);
 
+      // KPI: số hợp đồng ĐÃ HOÀN THÀNH trong kỳ. Bảng contracts không có cột "ngày hoàn
+      // thành" nên quy về end_date (ngày kết thúc) của hợp đồng có trạng thái DONE.
+      // Kỳ tính theo end_date chứ không theo start_date: hợp đồng ký 2025 xong 2026 thuộc
+      // năm 2026, nên số này có thể LỚN HƠN số hợp đồng ký trong cùng kỳ.
+      const completedContracts = await query(`
+        SELECT COUNT(*) FILTER (WHERE EXTRACT(YEAR FROM end_date) = $1
+                                  AND EXTRACT(MONTH FROM end_date) = $2) as in_month,
+               COUNT(*) FILTER (WHERE EXTRACT(YEAR FROM end_date) = $1) as in_year,
+               COUNT(*) as all_time
+        FROM contracts WHERE status = 'DONE' AND end_date IS NOT NULL
+      `, [year, month]);
+
       // KPI: Nguồn việc / Doanh thu / Thu tiền YTD.
       //
       // GROUP BY tháng chứ không phải một SUM cả năm: số YTD ở đây phải bằng ĐÚNG
@@ -462,13 +474,16 @@ router.get('/stats', async (req, res, next) => {
               yearPct: pct1(ttActual, ttTargetYtd),
               mom: ttMom,
             },
-            // "Số dự án" trên thẻ = số HỢP ĐỒNG ký trong kỳ (theo start_date), không đếm
-            // bảng projects. Cùng nguồn với thẻ Nguồn việc nên hai thẻ luôn khớp kỳ.
+            // "Số dự án" trên thẻ = số HỢP ĐỒNG ký (theo start_date) và hoàn thành (theo
+            // end_date) trong kỳ, không đếm bảng projects. Cùng nguồn với thẻ Nguồn việc nên hai thẻ luôn khớp kỳ.
             // Chỉ là số đếm, không kèm giá trị, nên vẫn thuộc quyền `projects`.
             duAn: {
               signedMonth: parseInt(nvMtd.rows[0].count, 10),
               signedYear: signedInYear,
               signedAllTime: parseInt(nvAllTime.rows[0].count, 10),
+              completedMonth: parseInt(completedContracts.rows[0].in_month, 10),
+              completedYear: parseInt(completedContracts.rows[0].in_year, 10),
+              completedAllTime: parseInt(completedContracts.rows[0].all_time, 10),
             },
           },
           nguonViecTrend,

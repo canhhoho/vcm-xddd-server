@@ -192,6 +192,23 @@ const Dashboard: React.FC = () => {
     const execInProgressPct = projectExecution.total > 0 ? Math.round((projectExecution.inProgress / projectExecution.total) * 100) : 0;
     const execWaitingPct = projectExecution.total > 0 ? Math.round((projectExecution.waiting / projectExecution.total) * 100) : 0;
     const kpiSpan = showProjects ? 6 : 8;
+    // 768–1199px: bốn thẻ một hàng thì nội dung bị cắt mép phải -> hai thẻ một hàng
+    const kpiSpanMd = showProjects ? 12 : 8;
+
+    // Thẻ Dự án: số hợp đồng đã ký / đã hoàn thành của từng kỳ đang xem
+    const { duAn } = kpi;
+    const contractPeriods = !duAn ? [] : viewMode === 'ALL'
+        ? [{ label: t('dashboard.allYears'), signed: duAn.signedAllTime, completed: duAn.completedAllTime }]
+        : [
+            ...(viewMode === 'MONTH' ? [{
+                label: t('dashboard.periodMonth', { month: targetDate.format('MM/YYYY') }),
+                signed: duAn.signedMonth, completed: duAn.completedMonth,
+            }] : []),
+            {
+                label: t('dashboard.periodYear', { year: targetDate.year() }),
+                signed: duAn.signedYear, completed: duAn.completedYear,
+            },
+        ];
 
     const renderMiniDonut = (title: string, data: any[], colorB2B: string, colorB2C: string) => {
         const total = data.reduce((acc, curr) => acc + curr.value, 0);
@@ -321,7 +338,7 @@ const Dashboard: React.FC = () => {
             {(showContracts || showProjects) && <Row gutter={[20, 20]} className="dash-row">
                 {showContracts && <>
                 {/* KPI 1: Nguồn việc */}
-                <Col xs={24} sm={12} md={kpiSpan} lg={kpiSpan}>
+                <Col xs={24} sm={12} md={kpiSpanMd} xl={kpiSpan}>
                     <div className="dash-kpi-card">
                         <div className="dash-kpi-header">
                             <span className="dash-kpi-label">{t('dashboard.nguonViec')}</span>
@@ -374,7 +391,7 @@ const Dashboard: React.FC = () => {
                 </Col>
 
                 {/* KPI 2: Doanh thu */}
-                <Col xs={24} sm={12} md={kpiSpan} lg={kpiSpan}>
+                <Col xs={24} sm={12} md={kpiSpanMd} xl={kpiSpan}>
                     <div className="dash-kpi-card">
                         <div className="dash-kpi-header">
                             <span className="dash-kpi-label">{t('dashboard.doanhThu')}</span>
@@ -427,7 +444,7 @@ const Dashboard: React.FC = () => {
                 </Col>
 
                 {/* KPI 3: Thu tiền */}
-                <Col xs={24} sm={12} md={kpiSpan} lg={kpiSpan}>
+                <Col xs={24} sm={12} md={kpiSpanMd} xl={kpiSpan}>
                     <div className="dash-kpi-card">
                         <div className="dash-kpi-header">
                             <span className="dash-kpi-label">{t('dashboard.thuTien')}</span>
@@ -482,7 +499,7 @@ const Dashboard: React.FC = () => {
                 </>}
 
                 {/* KPI 4: Dự án */}
-                {showProjects && <Col xs={24} sm={12} md={6} lg={6}>
+                {showProjects && <Col xs={24} sm={12} xl={6}>
                     <div className="dash-kpi-card">
                         <div className="dash-kpi-header">
                             <span className="dash-kpi-label">{t('dashboard.duAn')}</span>
@@ -494,20 +511,28 @@ const Dashboard: React.FC = () => {
                             <span className="dash-kpi-value">{viewMode === 'ALL' ? kpi.duAn.signedAllTime : kpi.duAn.signedYear}</span>
                             <span className="dash-kpi-unit">{t('dashboard.contractUnit')}</span>
                         </div>
-                        {viewMode === 'ALL' ? (
-                            <div className="dash-kpi-detail">
-                                <span className="dash-dot dot-success" />{t('dashboard.signedAll')}: <b>{kpi.duAn.signedAllTime}</b>
-                            </div>
-                        ) : (
-                            <div className="dash-kpi-detail">
-                                <span className="dash-dot dot-success" />{t('dashboard.signedYear', { year: targetDate.year() })}: <b>{kpi.duAn.signedYear}</b>
-                            </div>
-                        )}
-                        {viewMode === 'MONTH' && (
-                            <div className="dash-kpi-detail">
-                                <span className="dash-dot dot-warning" />{t('dashboard.signedMonth', { month: targetDate.format('MM/YYYY') })}: <b>{kpi.duAn.signedMonth}</b>
-                            </div>
-                        )}
+                        <table className="dash-kpi-periods">
+                            <thead>
+                                <tr>
+                                    <th />
+                                    <th><span className="dash-dot dot-warning" />{t('dashboard.contractsSigned')}</th>
+                                    <th>
+                                        <Tooltip title={t('dashboard.contractsCompletedHint')}>
+                                            <span><span className="dash-dot dot-success" />{t('dashboard.contractsCompleted')}</span>
+                                        </Tooltip>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {contractPeriods.map(p => (
+                                    <tr key={p.label}>
+                                        <td>{p.label}</td>
+                                        <td><b>{p.signed}</b></td>
+                                        <td><b>{p.completed}</b></td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
                     </div>
                 </Col>}
             </Row>}
