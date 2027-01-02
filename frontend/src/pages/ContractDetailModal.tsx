@@ -22,6 +22,7 @@ import { getAttachmentName, splitFileUrls, isPreviewable, openAttachment, downlo
 import { useContractMutations } from '../hooks/useContracts';
 import { useContractInvoices } from '../hooks/useInvoices';
 import { saveErrorText } from '../utils/saveError';
+import { branchCodeLabel } from '../utils/branchLabel';
 
 const DATE_FORMAT = 'DD/MM/YYYY';
 
@@ -90,7 +91,7 @@ const ContractDetailModal: React.FC<ContractDetailModalProps> = ({
             normalizeId(p.id) === normalizedSearch ||
             normalizeId(p.code) === normalizedSearch
         );
-        return branch?.code || branch?.name || id;
+        return branchCodeLabel(t, branch?.code) || branch?.name || id;
     };
 
     const totalInvoiced = invoices?.reduce((sum, inv) => sum + (inv.value || 0), 0);

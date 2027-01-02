@@ -9,7 +9,7 @@ const CacheService = require('../services/cacheService');
 const { normalizeTargetValue } = require('./_targetUnits');
 const { normalizeTargetRow, targetKey, pickWinner } = require('./_targetNormalize');
 const { round2 } = require('./_monthlyRollup');
-const { conflict } = require('./_planValidators');
+const { conflict, withCode } = require('./_planValidators');
 
 /**
  * Tìm chỉ tiêu đã tồn tại cùng khoá nghiệp vụ (so trên giá trị ĐÃ CHUẨN HOÁ).
@@ -301,7 +301,7 @@ router.put('/:id', async (req, res, next) => {
     // được vì sẽ phải xoá bớt một dòng mà người dùng không hề yêu cầu.
     const clash = await findDuplicate(d, req.params.id);
     if (clash) {
-      throw conflict(`Đã có chỉ tiêu khác cùng loại và cùng kỳ (id: ${clash.id})`);
+      throw withCode(conflict(`Đã có chỉ tiêu khác cùng loại và cùng kỳ (id: ${clash.id})`), 'TARGET_DUPLICATE');
     }
 
     const result = await query(`

@@ -6,6 +6,7 @@ const { query } = require('../config/database');
 const { v4: uuidv4 } = require('uuid');
 const CacheService = require('../services/cacheService');
 const { badRequest } = require('./_planValidators');
+const { BRANCH_ORDER_SQL } = require('./_branchOrder');
 
 async function logActivity(email, action, desc) {
   try { await query('INSERT INTO activities (id, email, action, description) VALUES ($1,$2,$3,$4)', [uuidv4(), email, action, desc]); }
@@ -15,7 +16,7 @@ async function logActivity(email, action, desc) {
 // GET /branches
 router.get('/', async (req, res) => {
   try {
-    const result = await query('SELECT * FROM branches ORDER BY name');
+    const result = await query(`SELECT * FROM branches ORDER BY ${BRANCH_ORDER_SQL}`);
     const data = result.rows.map(r => ({
       id: r.id, name: r.name, code: r.code,
       address: r.address || '', phone: r.phone || '', email: r.email || '',

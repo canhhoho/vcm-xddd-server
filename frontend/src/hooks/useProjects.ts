@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiService } from '../services/api';
 import { unwrap } from '../services/unwrap';
+import i18n from '../i18n/config';
 import type { ProjectInput } from '../services/api.interface';
 import type { Project, ProjectMember, ProjectItemType } from '../types';
 
@@ -49,18 +50,18 @@ export const useProjectMutations = () => {
     };
 
     const createProject = useMutation({
-        mutationFn: (data: ProjectInput) => unwrap(apiService.createProject(data), 'Không tạo được dự án'),
+        mutationFn: (data: ProjectInput) => unwrap(apiService.createProject(data), i18n.t('saveErrors.projectCreate')),
         onSuccess: invalidate,
     });
 
     const updateProject = useMutation({
         mutationFn: (data: ProjectInput & { id: string }) =>
-            unwrap(apiService.updateProject(data), 'Không cập nhật được dự án'),
+            unwrap(apiService.updateProject(data), i18n.t('saveErrors.projectUpdate')),
         onSuccess: invalidate,
     });
 
     const deleteProject = useMutation({
-        mutationFn: (data: { id: string }) => unwrap(apiService.deleteProject(data), 'Không xoá được dự án'),
+        mutationFn: (data: { id: string }) => unwrap(apiService.deleteProject(data), i18n.t('saveErrors.projectDelete')),
         onSuccess: invalidate,
     });
 
@@ -79,14 +80,14 @@ export const useProjectMemberMutations = (projectId: string) => {
 
     const addMember = useMutation({
         mutationFn: (data: { userId: string; role: string }) =>
-            unwrap(apiService.addProjectMember({ projectId, ...data }), 'Không thêm được thành viên'),
+            unwrap(apiService.addProjectMember({ projectId, ...data }), i18n.t('saveErrors.memberAdd')),
         onSuccess: invalidate,
     });
 
     const removeMember = useMutation({
         // Cần projectId: members lưu trong cột JSONB của chính project đó.
         mutationFn: (data: { id: string }) =>
-            unwrap(apiService.removeProjectMember({ projectId, id: data.id }), 'Không xoá được thành viên'),
+            unwrap(apiService.removeProjectMember({ projectId, id: data.id }), i18n.t('saveErrors.memberRemove')),
         onSuccess: invalidate,
     });
 

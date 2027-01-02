@@ -18,6 +18,7 @@ import { useBranches, useStaff, useBranchMutations, useStaffMutations, useCollab
 import { useAppConfig } from '../hooks/useAppConfig';
 import { FilterChips } from '../components/FilterChips';
 import { useFilterSync } from '../hooks/useFilterSync';
+import { branchCodeLabel, branchNameLabel } from '../utils/branchLabel';
 
 // Icon mapping
 const ICON_MAP: Record<string, React.ReactNode> = {
@@ -182,7 +183,7 @@ const Branches: React.FC = () => {
             key: 'branch',
             label: t('branches.filterBranch'),
             value: selectedBranchFilter,
-            displayValue: branches.find((b: any) => b.id === selectedBranchFilter)?.code,
+            displayValue: branchCodeLabel(t, branches.find((b: any) => b.id === selectedBranchFilter)?.code),
             onRemove: () => setSelectedBranchFilter(undefined)
         },
         {
@@ -213,7 +214,7 @@ const Branches: React.FC = () => {
             key: 'cbranch',
             label: t('branches.filterBranch'),
             value: collabBranchFilter,
-            displayValue: branches.find((b: any) => b.id === collabBranchFilter)?.code,
+            displayValue: branchCodeLabel(t, branches.find((b: any) => b.id === collabBranchFilter)?.code),
             onRemove: () => setCollabBranchFilter(undefined)
         }
     ], [collabSearchText, collabBranchFilter, branches, t, setCollabSearchText, setCollabBranchFilter]);
@@ -482,8 +483,8 @@ const Branches: React.FC = () => {
     // Branch columns
     const branchColumns: ColumnsType<Branch> = [
         { title: t('branches.colIndex') || 'STT', key: 'index', width: 60, align: 'center', render: (_, __, index) => index + 1 },
-        { title: t('branches.colCode'), dataIndex: 'code', key: 'code', width: 110, align: 'center', render: (text: string) => <Text strong style={{ color: '#E11D2E', whiteSpace: 'nowrap' }}>{text}</Text> },
-        { title: t('branches.colName'), dataIndex: 'name', key: 'name', width: 200 },
+        { title: t('branches.colCode'), dataIndex: 'code', key: 'code', width: 110, align: 'center', render: (text: string) => <Text strong style={{ color: '#E11D2E', whiteSpace: 'nowrap' }}>{branchCodeLabel(t, text)}</Text> },
+        { title: t('branches.colName'), dataIndex: 'name', key: 'name', width: 200, render: (_, record) => branchNameLabel(t, record) },
         { title: t('branches.colAddress'), dataIndex: 'address', key: 'address', ellipsis: true, render: (text: string) => <Text type="secondary">{text || '-'}</Text> },
         {
             title: t('common.actions'), key: 'action', width: 80, align: 'center',
@@ -510,7 +511,7 @@ const Branches: React.FC = () => {
         { title: t('branches.colIndex') || 'STT', key: 'index', width: 60, align: 'center', render: (_, __, index) => index + 1 },
         {
             title: t('branches.filterBranch'), dataIndex: 'branchId', key: 'branchId', width: 90, align: 'center',
-            render: (id: string) => { const b = branches.find((br: Branch) => br.id === id); return b ? <Text strong style={{ color: '#E11D2E', whiteSpace: 'nowrap' }}>{b.code}</Text> : <Text type="secondary">-</Text>; }
+            render: (id: string) => { const b = branches.find((br: Branch) => br.id === id); return b ? <Text strong style={{ color: '#E11D2E', whiteSpace: 'nowrap' }}>{branchCodeLabel(t, b.code)}</Text> : <Text type="secondary">-</Text>; }
         },
         { title: t('branches.colPartnerName'), dataIndex: 'name', key: 'name', width: 180, render: (text: string) => <Text strong>{text}</Text> },
         {
@@ -541,8 +542,8 @@ const Branches: React.FC = () => {
         {
             title: t('branches.filterBranch'), dataIndex: 'branchCode', key: 'branchCode', width: 80, align: 'center',
             render: (text: string, record: BranchStaff) => (
-                <Tooltip title={(record as any).branchName || text}>
-                    <Text strong style={{ color: '#E11D2E' }}>{text || '-'}</Text>
+                <Tooltip title={branchNameLabel(t, { code: text, name: (record as any).branchName }) || text}>
+                    <Text strong style={{ color: '#E11D2E' }}>{branchCodeLabel(t, text) || '-'}</Text>
                 </Tooltip>
             )
         },
@@ -575,7 +576,7 @@ const Branches: React.FC = () => {
         { title: t('branches.colIndex'), key: 'index', width: 60, align: 'center', render: (_, __, index) => index + 1 },
         {
             title: t('branches.filterBranch'), dataIndex: 'branchId', key: 'branchId', width: 80, align: 'center',
-            render: (id: string) => { const b = branches.find((br: Branch) => br.id === id); return b ? <Text strong style={{ color: '#E11D2E' }}>{b.code}</Text> : '-'; }
+            render: (id: string) => { const b = branches.find((br: Branch) => br.id === id); return b ? <Text strong style={{ color: '#E11D2E' }}>{branchCodeLabel(t, b.code)}</Text> : '-'; }
         },
         { title: t('branches.colCollabName'), dataIndex: 'name', key: 'name', width: 180, render: (text: string) => <Text strong>{text}</Text> },
         { title: t('branches.colCollabCompany'), dataIndex: 'company', key: 'company', width: 180, ellipsis: true, render: (text: string) => <Text>{text || '-'}</Text> },
@@ -620,7 +621,7 @@ const Branches: React.FC = () => {
                     <Select.Option value="ALL">{t('common.all')}</Select.Option>
                     {branches.map((b: Branch) => (
                         <Select.Option key={b.id} value={b.id}>
-                            {b.code}
+                            {branchCodeLabel(t, b.code)}
                         </Select.Option>
                     ))}
                 </Select>
@@ -667,7 +668,7 @@ const Branches: React.FC = () => {
                     <Select.Option value="ALL">{t('common.all')}</Select.Option>
                     {branches.map((b: Branch) => (
                         <Select.Option key={b.id} value={b.id}>
-                            {b.code}
+                            {branchCodeLabel(t, b.code)}
                         </Select.Option>
                     ))}
                 </Select>
@@ -712,7 +713,7 @@ const Branches: React.FC = () => {
                 >
                     <Select.Option value="ALL">{t('common.all')}</Select.Option>
                     {branches.map((b: Branch) => (
-                        <Select.Option key={b.id} value={b.id}>{b.code}</Select.Option>
+                        <Select.Option key={b.id} value={b.id}>{branchCodeLabel(t, b.code)}</Select.Option>
                     ))}
                 </Select>
             </Col>
@@ -882,7 +883,7 @@ const Branches: React.FC = () => {
                 <Form form={staffForm} layout="vertical" onFinish={handleStaffSubmit}>
                     <Form.Item name="branchId" label={t('branches.filterBranch')} rules={[{ required: true, message: t('branches.formBranchReq') }]}>
                         <Select placeholder={t('branches.filterBranch')}>
-                            {branches.map((b: Branch) => <Select.Option key={b.id} value={b.id}>{b.code}</Select.Option>)}
+                            {branches.map((b: Branch) => <Select.Option key={b.id} value={b.id}>{branchCodeLabel(t, b.code)}</Select.Option>)}
                         </Select>
                     </Form.Item>
                     <Form.Item name="name" label={t('branches.formStaffName')} rules={[{ required: true, message: t('branches.formStaffNameReq') }]}>
@@ -943,7 +944,7 @@ const Branches: React.FC = () => {
                         <Col span={12}>
                             <Form.Item name="branchId" label={t('branches.filterBranch')}>
                                 <Select placeholder={t('branches.filterBranch')} allowClear>
-                                    {branches.map((b: Branch) => <Select.Option key={b.id} value={b.id}>{b.code}</Select.Option>)}
+                                    {branches.map((b: Branch) => <Select.Option key={b.id} value={b.id}>{branchCodeLabel(t, b.code)}</Select.Option>)}
                                 </Select>
                             </Form.Item>
                         </Col>
@@ -1005,7 +1006,7 @@ const Branches: React.FC = () => {
                         <Col span={12}>
                             <Form.Item name="branchId" label={t('branches.filterBranch')}>
                                 <Select placeholder={t('branches.filterBranch')} allowClear>
-                                    {branches.map((b: Branch) => <Select.Option key={b.id} value={b.id}>{b.code}</Select.Option>)}
+                                    {branches.map((b: Branch) => <Select.Option key={b.id} value={b.id}>{branchCodeLabel(t, b.code)}</Select.Option>)}
                                 </Select>
                             </Form.Item>
                         </Col>

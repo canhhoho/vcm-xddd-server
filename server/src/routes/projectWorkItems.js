@@ -23,6 +23,7 @@ const {
   assertDate,
   assertNonNegative,
   textOrEmpty,
+  withCode,
 } = require('./_planValidators');
 
 /** Chặn một file Excel hỏng dựng cả nghìn dòng rác */
@@ -209,9 +210,12 @@ router.post('/import', async (req, res, next) => {
       });
     });
 
-    if (flat.length === 0) throw badRequest('Không có hạng mục nào hợp lệ trong file');
+    if (flat.length === 0) throw withCode(badRequest('Không có hạng mục nào hợp lệ trong file'), 'WORK_ITEMS_EMPTY');
     if (flat.length > MAX_ITEMS) {
-      throw badRequest(`Quá nhiều hạng mục (tối đa ${MAX_ITEMS}, file có ${flat.length})`);
+      throw withCode(
+        badRequest(`Quá nhiều hạng mục (tối đa ${MAX_ITEMS}, file có ${flat.length})`),
+        'WORK_ITEMS_TOO_MANY', { max: MAX_ITEMS, count: flat.length }
+      );
     }
 
     client = await getClient();
@@ -282,7 +286,7 @@ router.put('/:id/progress', async (req, res, next) => {
     if (item.rows.length === 0) throw badRequest('Work item not found');
     // Dòng nhóm là tiêu đề, % của nó tổng hợp từ dòng lá — không cho ghi trực tiếp.
     if (Number(item.rows[0].level) !== 2) {
-      throw badRequest('Chỉ hạng mục chi tiết mới cập nhật được khối lượng');
+      throw withCode(badRequest('Chỉ hạng mục chi tiết mới cập nhật được khối lượng'), 'WORK_ITEM_LEAF_QTY_ONLY');
     }
 
     await client.query(
@@ -320,13 +324,16 @@ router.put('/:id/dates', async (req, res, next) => {
     const { targetDate, actualDate } = req.body;
     const hasTarget = Object.prototype.hasOwnProperty.call(req.body, 'targetDate');
     const hasActual = Object.prototype.hasOwnProperty.call(req.body, 'actualDate');
-    if (!hasTarget && !hasActual) throw badRequest('targetDate hoặc actualDate là bắt buộc');
+    if (!hasTarget && !hasActual) throw withCode(badRequest('targetDate hoặc actualDate là bắt buộc'), 'WORK_ITEM_DATE_REQUIRED');
 
     // Ngày mục tiêu là dữ liệu KẾ HOẠCH: kỹ sư chỉ là thành viên dự án thì không
     // được đụng, dù họ sửa được ngày thực tế. viaMembership do middleware
     // projectMemberAccess đặt, chỉ true khi user có projects=VIEW + là member.
     if (hasTarget && req.projectAccess?.viaMembership) {
-      throw forbidden('Forbidden: chỉ quyền projects=EDIT mới sửa được ngày hoàn thành mục tiêu');
+      throw withCode(
+        forbidden('Forbidden: chỉ quyền projects=EDIT mới sửa được ngày hoàn thành mục tiêu'),
+        'WORK_ITEM_TARGET_DATE_FORBIDDEN'
+      );
     }
 
     const item = await query(
@@ -335,7 +342,7 @@ router.put('/:id/dates', async (req, res, next) => {
     );
     if (item.rows.length === 0) throw badRequest('Work item not found');
     if (Number(item.rows[0].level) !== 2) {
-      throw badRequest('Chỉ hạng mục chi tiết mới có mốc thời gian');
+      throw withCode(badRequest('Chỉ hạng mục chi tiết mới có mốc thời gian'), 'WORK_ITEM_LEAF_DATE_ONLY');
     }
 
     const sets = [];

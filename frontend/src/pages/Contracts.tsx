@@ -56,6 +56,7 @@ import { MoneyInput } from '../components/MoneyInput';
 import { LoadErrorAlert } from '../components/LoadErrorAlert';
 import { normalizeId } from '../utils/common';
 import { saveErrorText } from '../utils/saveError';
+import { branchCodeLabel, branchNameLabel } from '../utils/branchLabel';
 import { loadedVersion } from '../utils/loadedVersion';
 import { exportReportExcel } from '../utils/reportExcel';
 import type { ReportColumn } from '../utils/reportExcel';
@@ -133,7 +134,7 @@ const Contracts: React.FC = () => {
             value: selectedProvince,
             // Phải qua normalizeId như mọi chỗ khác, nếu không chip hiện trống
             // khi chi nhánh lưu bằng code hoặc id có số 0 đứng đầu.
-            displayValue: branches.find(b => normalizeId(b.id) === normalizeId(selectedProvince))?.code,
+            displayValue: branchCodeLabel(t, branches.find(b => normalizeId(b.id) === normalizeId(selectedProvince))?.code),
             onRemove: () => setSelectedProvince(undefined)
         },
         { key: 'field', label: t('contracts.filterField'), value: selectedField, onRemove: () => setSelectedField(undefined) },
@@ -317,7 +318,7 @@ const Contracts: React.FC = () => {
                     (p) => normalizeId(p.id) === normalizedSearch ||
                         normalizeId(p.code) === normalizedSearch
                 );
-                return <Text strong style={{ color: BRAND_COLORS.primary }}>{branch?.code || provinceId}</Text>;
+                return <Text strong style={{ color: BRAND_COLORS.primary }}>{branchCodeLabel(t, branch?.code) || provinceId}</Text>;
             },
         },
         {
@@ -463,18 +464,26 @@ const Contracts: React.FC = () => {
             normalizeId(p.id) === contractProvId ||
             normalizeId(p.code) === contractProvId
         );
-        return branch?.code || contractProvId;
+        return branchCodeLabel(t, branch?.code) || contractProvId;
     };
 
-    const statusTextOf = (c: Contract): string =>
-        (appConfig?.STATUS && appConfig.STATUS[c.status === 'INPROCESS' ? 'IN_PROGRESS' : c.status]) || c.status;
+    /** Cùng nhãn với cột Trạng thái của bảng; appConfig.STATUS luôn là tiếng Việt nên không dùng ở đây */
+    const statusTextOf = (c: Contract): string => {
+        switch (c.status as string) {
+            case 'TODO': return t('contracts.statusTodo');
+            case 'INPROCESS':
+            case 'IN_PROGRESS': return t('contracts.statusInProgress');
+            case 'DONE': return t('contracts.statusDone');
+            default: return c.status;
+        }
+    };
 
     /** Bộ lọc đang áp dụng, in vào file để người nhận biết đây là danh sách đầy đủ hay một phần */
     const exportFilterSummary = (): string => {
         const parts: string[] = [];
         if (selectedProvince && selectedProvince !== 'ALL') {
             const b = branches.find((p: Province) => normalizeId(p.id) === normalizeId(selectedProvince));
-            parts.push(`${t('contracts.filterBranch')}: ${b ? (b.code ? `${b.code} - ${b.name}` : b.name) : selectedProvince}`);
+            parts.push(`${t('contracts.filterBranch')}: ${b ? [branchCodeLabel(t, b.code), branchNameLabel(t, b)].filter(Boolean).join(' - ') : selectedProvince}`);
         }
         if (selectedField && selectedField !== 'ALL') parts.push(`${t('contracts.filterField')}: ${selectedField}`);
         if (selectedMonth) parts.push(`${t('contracts.filterMonth')}: ${dayjs(selectedMonth).format('MM/YYYY')}`);
@@ -666,7 +675,7 @@ const Contracts: React.FC = () => {
                             <Option value="ALL">{t('common.all')}</Option>
                             {branches.map((p) => (
                                 <Option key={p.id} value={p.id}>
-                                    {p.code}
+                                    {branchCodeLabel(t, p.code)}
                                 </Option>
                             ))}
                         </Select>
@@ -780,7 +789,7 @@ const Contracts: React.FC = () => {
                                 <Select placeholder={t('contracts.formBranchPlaceholder')}>
                                     {branches.map((p) => (
                                         <Option key={p.id} value={p.id}>
-                                            {p.code}
+                                            {branchCodeLabel(t, p.code)}
                                         </Option>
                                     ))}
                                 </Select>

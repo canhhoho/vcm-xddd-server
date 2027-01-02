@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Row, Col, Card, Spin, Table, Progress, Tag, Tooltip, Button, DatePicker, message, Alert, Segmented, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import {
@@ -21,6 +21,7 @@ import SalesFunnelCard from '../components/dashboard/SalesFunnelCard';
 import { useTranslation } from 'react-i18next';
 import { useDashboardStats } from '../hooks/useDashboardStats';
 import { APP_VERSION } from '../styles/brandIdentity';
+import { branchCodeLabel } from '../utils/branchLabel';
 import './Dashboard.css';
 
 const Dashboard: React.FC = () => {
@@ -87,35 +88,38 @@ const Dashboard: React.FC = () => {
     const actualLabel = t('dashboard.actual', 'Actual');
     const planLabel = t('dashboard.plan', 'Target');
 
+    // Server trả nhãn tháng "T1"…"T12"; tiếng Anh hiện Jan…Dec
+    const monthLabel = useCallback((m: string) => t(`dashboard.monthShort.${m}`, m), [t]);
+
     const nguonViecChartData = useMemo(() => {
         if (!stats?.nguonViecTrend) return [];
         const result: any[] = [];
         stats.nguonViecTrend.forEach(d => {
-            result.push({ month: d.month, value: d.plan, type: planLabel });
-            result.push({ month: d.month, value: d.actual, type: actualLabel });
+            result.push({ month: monthLabel(d.month), value: d.plan, type: planLabel });
+            result.push({ month: monthLabel(d.month), value: d.actual, type: actualLabel });
         });
         return result;
-    }, [stats?.nguonViecTrend, actualLabel, planLabel]);
+    }, [stats?.nguonViecTrend, actualLabel, planLabel, monthLabel]);
 
     const doanhThuChartData = useMemo(() => {
         if (!stats?.doanhThuTrend) return [];
         const result: any[] = [];
         stats.doanhThuTrend.forEach(d => {
-            result.push({ month: d.month, value: d.plan, type: planLabel });
-            result.push({ month: d.month, value: d.actual, type: actualLabel });
+            result.push({ month: monthLabel(d.month), value: d.plan, type: planLabel });
+            result.push({ month: monthLabel(d.month), value: d.actual, type: actualLabel });
         });
         return result;
-    }, [stats?.doanhThuTrend, actualLabel, planLabel]);
+    }, [stats?.doanhThuTrend, actualLabel, planLabel, monthLabel]);
 
     const branchChartData = useMemo(() => {
         if (!stats?.branchBreakdown) return [];
         const result: any[] = [];
         stats.branchBreakdown.forEach(b => {
-            result.push({ branch: b.branchCode, value: b.planDT, type: planLabel });
-            result.push({ branch: b.branchCode, value: b.actualDT, type: actualLabel });
+            result.push({ branch: branchCodeLabel(t, b.branchCode), value: b.planDT, type: planLabel });
+            result.push({ branch: branchCodeLabel(t, b.branchCode), value: b.actualDT, type: actualLabel });
         });
         return result;
-    }, [stats?.branchBreakdown, actualLabel, planLabel]);
+    }, [stats?.branchBreakdown, actualLabel, planLabel, t]);
 
     const formatBusinessData = (dataArray: any[]) => {
         if (!dataArray || !Array.isArray(dataArray) || dataArray.length === 0) return [];
@@ -139,7 +143,7 @@ const Dashboard: React.FC = () => {
         return (
             <span className={`dash-mom ${isUp ? 'up' : 'down'}`}>
                 {isUp ? <ArrowUpOutlined /> : <ArrowDownOutlined />}
-                {isUp ? '+' : ''}{val.toLocaleString()} Tr
+                {isUp ? '+' : ''}{val.toLocaleString()} {t('dashboard.millionUnit')}
             </span>
         );
     };
@@ -324,7 +328,7 @@ const Dashboard: React.FC = () => {
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                 {viewMode !== 'ALL' && (
                                     <div style={{ textAlign: 'right' }}>
-                                        <div style={{ fontSize: '10px', color: '#9CA3AF', textTransform: 'uppercase', fontWeight: 700, marginBottom: '2px' }}>{t('dashboard.target')} (Tr)</div>
+                                        <div style={{ fontSize: '10px', color: '#9CA3AF', textTransform: 'uppercase', fontWeight: 700, marginBottom: '2px' }}>{t('dashboard.target')} ({t('dashboard.millionUnit')})</div>
                                         <div style={{ fontSize: '22px', fontWeight: 900, color: '#111827', lineHeight: 1 }}>{(viewMode === 'YEAR' ? kpi.nguonViec.targetYTD : kpi.nguonViec.target)?.toLocaleString()}</div>
                                     </div>
                                 )}
@@ -335,7 +339,7 @@ const Dashboard: React.FC = () => {
                         </div>
                         <div className="dash-kpi-main">
                             <span className="dash-kpi-value">{viewMode === 'ALL' ? kpi.nguonViec.valueAllTime?.toLocaleString() : viewMode === 'YEAR' ? kpi.nguonViec.valueYTD?.toLocaleString() : kpi.nguonViec.value?.toLocaleString()}</span>
-                            <span className="dash-kpi-unit">Tr</span>
+                            <span className="dash-kpi-unit">{t('dashboard.millionUnit')}</span>
                         </div>
                         <div className="dash-kpi-bar-section" style={{ visibility: viewMode === 'ALL' ? 'hidden' : 'visible' }}>
                             <Progress
@@ -377,7 +381,7 @@ const Dashboard: React.FC = () => {
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                 {viewMode !== 'ALL' && (
                                     <div style={{ textAlign: 'right' }}>
-                                        <div style={{ fontSize: '10px', color: '#9CA3AF', textTransform: 'uppercase', fontWeight: 700, marginBottom: '2px' }}>{t('dashboard.target')} (Tr)</div>
+                                        <div style={{ fontSize: '10px', color: '#9CA3AF', textTransform: 'uppercase', fontWeight: 700, marginBottom: '2px' }}>{t('dashboard.target')} ({t('dashboard.millionUnit')})</div>
                                         <div style={{ fontSize: '22px', fontWeight: 900, color: '#111827', lineHeight: 1 }}>{(viewMode === 'YEAR' ? kpi.doanhThu.targetYTD : kpi.doanhThu.target)?.toLocaleString()}</div>
                                     </div>
                                 )}
@@ -388,7 +392,7 @@ const Dashboard: React.FC = () => {
                         </div>
                         <div className="dash-kpi-main">
                             <span className="dash-kpi-value">{viewMode === 'ALL' ? kpi.doanhThu.valueAllTime?.toLocaleString() : viewMode === 'YEAR' ? kpi.doanhThu.valueYTD?.toLocaleString() : kpi.doanhThu.value?.toLocaleString()}</span>
-                            <span className="dash-kpi-unit">Tr</span>
+                            <span className="dash-kpi-unit">{t('dashboard.millionUnit')}</span>
                         </div>
                         <div className="dash-kpi-bar-section" style={{ visibility: viewMode === 'ALL' ? 'hidden' : 'visible' }}>
                             <Progress
@@ -430,7 +434,7 @@ const Dashboard: React.FC = () => {
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                 {viewMode !== 'ALL' && (
                                     <div style={{ textAlign: 'right' }}>
-                                        <div style={{ fontSize: '10px', color: '#9CA3AF', textTransform: 'uppercase', fontWeight: 700, marginBottom: '2px' }}>{t('dashboard.target')} (Tr)</div>
+                                        <div style={{ fontSize: '10px', color: '#9CA3AF', textTransform: 'uppercase', fontWeight: 700, marginBottom: '2px' }}>{t('dashboard.target')} ({t('dashboard.millionUnit')})</div>
                                         <div style={{ fontSize: '22px', fontWeight: 900, color: '#111827', lineHeight: 1 }}>{(viewMode === 'YEAR' ? kpi.thuTien.targetYTD : kpi.thuTien.target) ? (viewMode === 'YEAR' ? kpi.thuTien.targetYTD : kpi.thuTien.target)!.toLocaleString() : '-'}</div>
                                     </div>
                                 )}
@@ -441,7 +445,7 @@ const Dashboard: React.FC = () => {
                         </div>
                         <div className="dash-kpi-main">
                             <span className="dash-kpi-value">{viewMode === 'ALL' ? kpi.thuTien.valueAllTime?.toLocaleString() : viewMode === 'YEAR' ? kpi.thuTien.valueYTD?.toLocaleString() : kpi.thuTien.value?.toLocaleString()}</span>
-                            <span className="dash-kpi-unit">Tr</span>
+                            <span className="dash-kpi-unit">{t('dashboard.millionUnit')}</span>
                         </div>
                         <div className="dash-kpi-bar-section" style={{ visibility: viewMode === 'ALL' ? 'hidden' : 'visible' }}>
                             <Progress
@@ -577,13 +581,13 @@ const Dashboard: React.FC = () => {
                     <Card className="dash-chart-card" title={t('dashboard.businessStructure')}>
                         <Row gutter={[16, 16]}>
                             <Col xs={24} md={8}>
-                                {renderMiniDonut('Nguồn Việc', sourceWorkData, '#1D4ED8', '#60A5FA')}
+                                {renderMiniDonut(t('dashboard.nguonViec'), sourceWorkData, '#1D4ED8', '#60A5FA')}
                             </Col>
                             <Col xs={24} md={8}>
-                                {renderMiniDonut('Doanh Thu', revenueData, '#C2410C', '#FB923C')}
+                                {renderMiniDonut(t('dashboard.doanhThu'), revenueData, '#C2410C', '#FB923C')}
                             </Col>
                             <Col xs={24} md={8}>
-                                {renderMiniDonut('Thu Tiền', paymentData, '#15803D', '#4ADE80')}
+                                {renderMiniDonut(t('dashboard.thuTien'), paymentData, '#15803D', '#4ADE80')}
                             </Col>
                         </Row>
                     </Card>

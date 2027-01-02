@@ -25,6 +25,7 @@ import { useUsers } from '../hooks/useUsers';
 
 // Shared utils
 import { normalizeId } from '../utils/projectUtils';
+import { branchCodeLabel, branchNameLabel } from '../utils/branchLabel';
 import ProjectLogTab from './ProjectLogTab';
 import ProjectWorkItemsTab from './ProjectWorkItemsTab';
 import type { Project, ProjectMember, Province } from '../types';
@@ -161,7 +162,7 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack }) => {
     // Thông tin dự án gọn cho header (trước đây nằm trong tab Tổng quan đã bỏ).
     // Trường trống thì loại hẳn khỏi mảng, để header không đầy dấu gạch ngang.
     const headerInfo = useMemo(() => {
-        const branchName = branches.find(b => normalizeId(b.id) === normalizeId(project.location || ''))?.name
+        const branchName = branchNameLabel(t, branches.find(b => normalizeId(b.id) === normalizeId(project.location || '')))
             || project.location || '';
         const period = project.startDate || project.endDate
             // DISPLAY_DATE (DD/MM/YYYY) chứ không phải DATE_FORMAT (YYYY-MM-DD) —
@@ -281,7 +282,7 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack }) => {
 
             {/* UPDATE PROJECT MODAL */}
             <Modal
-                title={<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><EditOutlined /> {t('projects.updateProjectTitle')}</div>}
+                title={<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><EditOutlined /> {t('projects.updateProject')}</div>}
                 open={isUpdateModalOpen}
                 onCancel={() => setIsUpdateModalOpen(false)}
                 onOk={handleUpdateProject}
@@ -318,7 +319,7 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({ project, onBack }) => {
                             <Form.Item name="location" label={t('projects.formBranch')}>
                                 <Select showSearch optionFilterProp="children" placeholder={t('projects.branchPlaceholder')} allowClear>
                                     {branches.map(b => (
-                                        <Select.Option key={b.id} value={b.id}>{b.code}</Select.Option>
+                                        <Select.Option key={b.id} value={b.id}>{branchCodeLabel(t, b.code)}</Select.Option>
                                     ))}
                                 </Select>
                             </Form.Item>

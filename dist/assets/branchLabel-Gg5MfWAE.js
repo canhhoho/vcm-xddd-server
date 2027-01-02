@@ -1,0 +1,1 @@
+const e=["XDDD"],a=(a,c)=>c&&e.includes(c)?a(`branches.unitCode.${c}`,{value:c}):c||"",c=(a,c)=>c?.code&&e.includes(c.code)?a(`branches.unitName.${c.code}`,{value:c.name||c.code}):c?.name||"";export{c as a,a as b};

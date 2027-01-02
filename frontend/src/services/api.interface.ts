@@ -190,6 +190,8 @@ export interface ApiResponse<T = any> {
     error?: string;
     /** Mã lỗi do server đặt để UI phân biệt được, vd 'STALE_RECORD' (409). */
     code?: string;
+    /** Giá trị chèn vào bản dịch `serverErrors.<code>`, vd { max, count }. */
+    params?: Record<string, string | number>;
     message?: string;
     // Allow additional properties for backward compatibility with GAS responses
     // (e.g., response.token, response.user, response.urls)

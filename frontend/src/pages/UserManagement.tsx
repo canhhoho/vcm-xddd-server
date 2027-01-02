@@ -210,6 +210,18 @@ const normalizeCategory = (c?: string) => {
     return CATEGORY_ALIAS[raw] || raw;
 };
 
+/** Key UPPERCASE như APP_CONFIG.GROUPS (giá trị của dropdown); nhóm lạ thì giữ nguyên chữ gốc */
+const categoryCode = (c?: string) => {
+    const key = normalizeCategory(c);
+    return DEFAULT_CATEGORY_KEYS.includes(key) ? key.toUpperCase() : (c || '');
+};
+
+/** Nhãn nhóm theo ngôn ngữ đang chọn, nhận cả ba lối viết trong DB */
+const categoryLabel = (c: string | undefined, t: TFunction) => {
+    const code = categoryCode(c);
+    return code ? t(`users.groups.${code}`, code) as string : '';
+};
+
 const categoryRank = (c?: string) => {
     const i = DEFAULT_CATEGORY_KEYS.indexOf(normalizeCategory(c));
     return i === -1 ? DEFAULT_CATEGORY_KEYS.length : i;   // nhóm lạ/trống xuống cuối
@@ -234,6 +246,23 @@ const compareUsers = (
     // localeCompare 'vi': so sánh chuỗi thô sẽ đẩy hết tên có dấu xuống cuối
     || String(a.name || '').localeCompare(String(b.name || ''), 'vi');
 
+/** Tên chức danh tiếng Việt -> khoá users.positions, cho dòng có mã lạ hoặc không còn trong bảng positions */
+const POSITION_ALIAS: Record<string, string> = {
+    'quản trị hệ thống': 'ADMIN',
+    'giám đốc': 'GD',
+    'phó giám đốc': 'PGD',
+    'trưởng phòng': 'TP',
+    'phó phòng': 'PP',
+    'quản lý': 'QL',
+    'nhân viên': 'NV',
+};
+
+const positionText = (code: string | undefined, name: string, t: TFunction) => {
+    const byCode = code ? t(`users.positions.${code}`, '') as string : '';
+    const alias = POSITION_ALIAS[name.trim().toLowerCase()];
+    return byCode || (alias ? t(`users.positions.${alias}`, name) as string : name);
+};
+
 /**
  * Nhãn chức danh để hiển thị. Dùng CHUNG cho tab Người dùng và tab Phân quyền —
  * trước đây tab Phân quyền in thẳng `position_name` nên có lúc hiện UUID và không
@@ -246,10 +275,10 @@ const positionLabel = (
     t: TFunction,
 ) => {
     const pos = positions.find((p: Position) => p.id === positionId);
-    if (pos) return t(`users.positions.${pos.code}`, pos.name) as string;
+    if (pos) return positionText(pos.code, pos.name, t);
     // position_name của bảng users có thể còn lưu UUID từ dữ liệu cũ
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(positionName || '');
-    return isUuid ? '' : (positionName || '');
+    return isUuid ? '' : positionText(undefined, positionName || '', t);
 };
 
 const UserManagement: React.FC = () => {
@@ -323,7 +352,7 @@ const UserManagement: React.FC = () => {
             key: 'category',
             label: t('users.colGroup'),
             value: noFilter(selectedCategory) ? undefined : selectedCategory,
-            displayValue: selectedCategory ? (t(`users.groups.${selectedCategory}`, selectedCategory) as string) : undefined,
+            displayValue: categoryLabel(selectedCategory, t) || undefined,
             onRemove: () => setSelectedCategory(undefined)
         }
     ];
@@ -341,8 +370,8 @@ const UserManagement: React.FC = () => {
     const categories = useMemo(() => {
         const configGroups = appConfig?.GROUPS;
         if (configGroups && configGroups.length > 0) return configGroups;
-        return DEFAULT_CATEGORY_KEYS.map(key => t(`users.categories.${key}`, key));
-    }, [appConfig, t]);
+        return DEFAULT_CATEGORY_KEYS.map(categoryCode);
+    }, [appConfig]);
 
     // Filtered users based on filters
     const filteredUsers = useMemo(() => {
@@ -444,10 +473,10 @@ const UserManagement: React.FC = () => {
     const handleExportExcel = async () => {
         const columns: ReportColumn<User>[] = [
             { header: t('common.index'), type: 'index' },
-            { header: t('users.colPosition'), type: 'text', value: u => u.positionName || '', width: 22 },
+            { header: t('users.colPosition'), type: 'text', value: u => positionLabel(u.positionName, u.positionId, positions, t), width: 22 },
             { header: t('users.colName'), type: 'text', value: u => u.name || '', width: 26 },
             { header: t('users.colEmail'), type: 'text', value: u => u.email || '', width: 30 },
-            { header: t('users.colGroup'), type: 'center', value: u => u.category || '', width: 16 },
+            { header: t('users.colGroup'), type: 'center', value: u => categoryLabel(u.category, t), width: 16 },
             { header: t('users.colDescription'), type: 'longText', value: u => u.description || '', width: 42 },
         ];
         try {
@@ -479,7 +508,7 @@ const UserManagement: React.FC = () => {
 
     const handleEditUser = (record: User) => {
         setEditingUser(record);
-        userForm.setFieldsValue(record);
+        userForm.setFieldsValue({ ...record, category: categoryCode(record.category) || undefined });
         setUserModalOpen(true);
     };
 
@@ -586,7 +615,7 @@ const UserManagement: React.FC = () => {
 
     const handleEditPosition = (position: Position) => {
         setEditingPosition(position);
-        positionForm.setFieldsValue(position);
+        positionForm.setFieldsValue({ ...position, category: categoryCode(position.category) || undefined });
         setPositionModalOpen(true);
     };
 
@@ -740,7 +769,7 @@ const UserManagement: React.FC = () => {
                     <Select.Option value="ALL">{t('common.all')}</Select.Option>
                     {positions.map((p: Position) => (
                         <Select.Option key={p.id} value={p.id}>
-                            {t(`users.positions.${p.code}`, p.name)}
+                            {positionText(p.code, p.name, t)}
                         </Select.Option>
                     ))}
                 </Select>
@@ -755,7 +784,7 @@ const UserManagement: React.FC = () => {
                 >
                     {categories.map((cat: string) => (
                         <Option key={cat} value={cat}>
-                            {t(`users.groups.${cat}`, cat)}
+                            {categoryLabel(cat, t)}
                         </Option>
                     ))}
                 </Select>
@@ -796,7 +825,7 @@ const UserManagement: React.FC = () => {
             key: 'category',
             width: 110,
             align: 'center' as const,
-            render: (text: string) => text ? <Tag style={{ margin: 0 }}>{t(`users.groups.${text}`, text)}</Tag> : '-'
+            render: (text: string) => text ? <Tag style={{ margin: 0 }}>{categoryLabel(text, t)}</Tag> : '-'
         },
         {
             title: t('users.colRole'),
@@ -975,7 +1004,7 @@ const UserManagement: React.FC = () => {
             key: 'category',
             width: 120,
             align: 'center' as const,
-            render: (text: string) => text ? <Tag style={{ margin: 0 }}>{t(`users.groups.${text}`, text)}</Tag> : '-'
+            render: (text: string) => text ? <Tag style={{ margin: 0 }}>{categoryLabel(text, t)}</Tag> : '-'
         },
         {
             title: t('users.formDefaultRole'),
@@ -1344,7 +1373,7 @@ const UserManagement: React.FC = () => {
                                 const selectedPos = positions.find((p: Position) => p.id === value);
                                 if (selectedPos) {
                                     userForm.setFieldsValue({
-                                        category: selectedPos.category,
+                                        category: categoryCode(selectedPos.category) || undefined,
                                         description: selectedPos.description
                                     });
                                 }
@@ -1352,7 +1381,7 @@ const UserManagement: React.FC = () => {
                         >
                             {(positions || []).map((p: Position) => (
                                 <Option key={p.id} value={p.id}>
-                                    {t(`users.positions.${p.code}`, p.name)}
+                                    {positionText(p.code, p.name, t)}
                                 </Option>
                             ))}
                         </Select>
@@ -1360,7 +1389,7 @@ const UserManagement: React.FC = () => {
                     <Form.Item name="category" label={t('users.formGroup')}>
                         <Select placeholder={t('users.formGroupPlaceholder')}>
                             {categories.map((cat: string) => (
-                                <Option key={cat} value={cat}>{t(`users.groups.${cat}`, cat)}</Option>
+                                <Option key={cat} value={cat}>{categoryLabel(cat, t)}</Option>
                             ))}
                         </Select>
                     </Form.Item>
@@ -1480,7 +1509,7 @@ const UserManagement: React.FC = () => {
                     >
                         <Select placeholder={t('users.formGroupPlaceholder')}>
                             {categories.map((cat: string) => (
-                                <Option key={cat} value={cat}>{t(`users.groups.${cat}`, cat)}</Option>
+                                <Option key={cat} value={cat}>{categoryLabel(cat, t)}</Option>
                             ))}
                         </Select>
                     </Form.Item>

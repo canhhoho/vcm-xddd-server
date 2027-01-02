@@ -10,6 +10,7 @@ import { VcmActionGroup } from './VcmActionGroup';
 import type { Project, Province } from '../types';
 import { normalizeId, getStatusInfo } from '../utils/projectUtils';
 import { BRAND_COLORS } from '../styles/brandIdentity';
+import { branchCodeLabel } from '../utils/branchLabel';
 
 const formatDate = (date?: string | null): string =>
     date && dayjs(date).isValid() ? dayjs(date).format('DD/MM/YYYY') : '--';
@@ -104,7 +105,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = memo(({
                         {(() => {
                             const loc = normalizeId(project.location);
                             const branch = branches.find(b => normalizeId(b.id) === loc || normalizeId(b.code) === loc);
-                            return branch ? branch.code : (project.location || t('projects.noLocation'));
+                            return branch ? branchCodeLabel(t, branch.code) : (project.location || t('projects.noLocation'));
                         })()}
                     </span>
                 </div>

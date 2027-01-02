@@ -62,7 +62,7 @@ router.post('/', async (req, res) => {
   try {
     const d = req.body;
     if (!d.name || !d.type) {
-      return res.json({ success: false, error: 'name và type là bắt buộc' });
+      return res.json({ success: false, error: 'name và type là bắt buộc', code: 'PARTNER_REQUIRED_FIELDS' });
     }
     const id = uuidv4();
     await query(

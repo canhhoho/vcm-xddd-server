@@ -25,7 +25,10 @@ interface RichTextRun {
 export interface ParseWarning {
     sheetName: string;
     row: number;
-    message: string;
+    /** Khoá i18n trong `projectWorkItems`; nơi hiển thị tự dịch theo ngôn ngữ đang chọn */
+    key: 'warnNoName' | 'warnBadDate' | 'warnNoQty' | 'warnNegativeQty';
+    /** Tên hạng mục chèn vào câu cảnh báo */
+    name?: string;
 }
 
 export interface ParseResult {
@@ -291,7 +294,7 @@ export async function parseWorkItemsExcel(file: File): Promise<ParseResult> {
             // Dòng trống hoàn toàn -> bỏ qua im lặng (file thường có dòng đệm)
             if (!name.vi && !name.en && !code) continue;
             if (!name.vi && !name.en) {
-                warnings.push({ sheetName: worksheet.name, row: r, message: 'Có STT nhưng không có tên hạng mục — bỏ qua' });
+                warnings.push({ sheetName: worksheet.name, row: r, key: 'warnNoName' });
                 continue;
             }
 
@@ -304,15 +307,15 @@ export async function parseWorkItemsExcel(file: File): Promise<ParseResult> {
             if (level === 2 && targetRaw && !targetDate) {
                 warnings.push({
                     sheetName: worksheet.name, row: r,
-                    message: `"${name.vi}" có ngày hoàn thành mục tiêu không đọc được — bỏ trống`,
+                    key: 'warnBadDate', name: name.vi || name.en,
                 });
             }
 
             if (level === 2) {
                 if (planned === null) {
-                    warnings.push({ sheetName: worksheet.name, row: r, message: `"${name.vi}" thiếu khối lượng kế hoạch — nhận 0` });
+                    warnings.push({ sheetName: worksheet.name, row: r, key: 'warnNoQty', name: name.vi || name.en });
                 } else if (planned < 0) {
-                    warnings.push({ sheetName: worksheet.name, row: r, message: `"${name.vi}" có khối lượng âm — nhận 0` });
+                    warnings.push({ sheetName: worksheet.name, row: r, key: 'warnNegativeQty', name: name.vi || name.en });
                 }
                 leafCount += 1;
             }

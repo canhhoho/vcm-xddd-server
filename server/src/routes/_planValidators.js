@@ -36,6 +36,16 @@ function staleRecord() {
   return err;
 }
 
+/**
+ * Gắn mã lỗi để frontend dịch theo ngôn ngữ đang chọn: khoá `serverErrors.<code>` trong
+ * locales/vi.json và en.json (thêm mã mới thì sửa cả hai). `params` là giá trị chèn vào câu.
+ */
+function withCode(err, code, params) {
+  err.clientCode = code;
+  if (params) err.clientParams = params;
+  return err;
+}
+
 function forbidden(message) {
   const err = new Error(message);
   err.statusCode = 403;
@@ -154,6 +164,7 @@ module.exports = {
   conflict,
   staleRecord,
   forbidden,
+  withCode,
   assertTitle,
   assertRequiredText,
   assertNonNegative,

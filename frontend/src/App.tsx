@@ -1,7 +1,9 @@
 import React, { Suspense } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ConfigProvider, Spin } from 'antd';
+import enUS from 'antd/locale/en_US';
 import viVN from 'antd/locale/vi_VN';
+import { useTranslation } from 'react-i18next';
 import MainLayout from './layouts/MainLayout';
 import Login from './pages/Login';
 import './App.css';
@@ -39,9 +41,17 @@ const PrivateRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 };
 
 const App: React.FC = () => {
+  const { i18n } = useTranslation();
+  const isEnglish = i18n.language === 'en';
+
+  // index.html ghi cứng lang="vi"; trình duyệt dựa vào đây để gợi ý dịch trang và đọc màn hình.
+  React.useEffect(() => {
+    document.documentElement.lang = isEnglish ? 'en' : 'vi';
+  }, [isEnglish]);
+
   return (
     <ConfigProvider
-      locale={viVN}
+      locale={isEnglish ? enUS : viVN}
       theme={{
         token: {
           colorPrimary: '#E11D2E',

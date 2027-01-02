@@ -371,9 +371,9 @@ export class GasApiService implements IApiService {
     async getBranches() {
         const response = await this.runGasFunction('getBranches', {});
         if (response && response.success && Array.isArray(response.data)) {
-            const ygnItems = response.data.filter((item: any) => item.code === 'YGN');
-            const otherItems = response.data.filter((item: any) => item.code !== 'YGN');
-            response.data = [...ygnItems, ...otherItems];
+            // Phòng XDDD trước, rồi tới YGN; các chi nhánh còn lại giữ thứ tự server trả về
+            const rank = (item: { code?: string }) => (item.code === 'XDDD' ? 0 : item.code === 'YGN' ? 1 : 2);
+            response.data = [...response.data].sort((a, b) => rank(a) - rank(b));
         }
         return response;
     }

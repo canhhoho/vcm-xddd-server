@@ -47,6 +47,7 @@
         "hoursAgo": "{{count}}h ago"
     },
     "dashboard": {
+        "refreshSuccess": "Data refreshed",
         "modulesHidden": "The dashboard only shows what you can view. Your account does not have access to: {{modules}}.",
         "title": "Executive Dashboard",
         "welcome": "Welcome",
@@ -96,6 +97,20 @@
         "month": "Month",
         "rateMonth": "Monthly Rate",
         "millionUnit": "M",
+        "monthShort": {
+            "T1": "Jan",
+            "T2": "Feb",
+            "T3": "Mar",
+            "T4": "Apr",
+            "T5": "May",
+            "T6": "Jun",
+            "T7": "Jul",
+            "T8": "Aug",
+            "T9": "Sep",
+            "T10": "Oct",
+            "T11": "Nov",
+            "T12": "Dec"
+        },
         "salesFunnel": "B2B Sales Funnel",
         "salesFunnelB2C": "B2C Sales Funnel",
         "totalProjects": "Total Projects",
@@ -123,6 +138,13 @@
         "genericError": "Something went wrong, please try again"
     },
     "targets": {
+        "quarterPlaceholder": "Select quarter",
+        "monthYearPlaceholder": "Select month/year",
+        "monthChip": "{{month}} {{year}}",
+        "autoLinkTitle": "The linked Source Work target is saved automatically",
+        "autoLinkValue": "Source Work =",
+        "autoLinkBasis": "(Revenue × 1.2)",
+        "confirmDeleteLinked": "The linked Source Work target ({{value}}) will also be deleted.",
         "pageTitle": "Target Management",
         "exportExcel": "EXPORT EXCEL",
         "exportExcelDev": "Excel export feature is under development",
@@ -482,6 +504,12 @@
         "tabWorkItems": "WORK PROGRESS"
     },
     "branches": {
+        "unitCode": {
+            "XDDD": "CONS"
+        },
+        "unitName": {
+            "XDDD": "Construction Department"
+        },
         "title": "Branch Management",
         "addBranch": "ADD BRANCH",
         "addStaff": "ADD STAFF",
@@ -806,6 +834,7 @@
             "OTHER": "Other"
         },
         "positions": {
+            "ADMIN": "System Administrator",
             "GD": "Director",
             "PGD": "Deputy Director",
             "TP": "Department Head",
@@ -900,6 +929,45 @@
         "addPosition": "Add position",
         "adminBypassHint": "The ADMIN role bypasses this whole matrix — this user has full access regardless of the columns below.",
         "usersSheetName": "Users"
+    },
+    "serverErrors": {
+        "LOGIN_REQUIRED_FIELDS": "Please enter your email and password",
+        "LOGIN_INVALID": "Incorrect email or password",
+        "ACCOUNT_LOCKED": "This account is locked. Please contact the administrator.",
+        "LOGIN_FAILED": "Sign-in failed because of a server error. Please try again.",
+        "PASSWORD_FIELDS_REQUIRED": "Please enter your old and new passwords",
+        "USER_NOT_FOUND": "User not found",
+        "OLD_PASSWORD_INCORRECT": "The old password is incorrect",
+        "WORK_ITEMS_EMPTY": "The file contains no valid work items",
+        "WORK_ITEMS_TOO_MANY": "Too many work items (maximum {{max}}, the file has {{count}})",
+        "WORK_ITEM_LEAF_QTY_ONLY": "Quantities can only be updated on detail work items",
+        "WORK_ITEM_LEAF_DATE_ONLY": "Dates can only be set on detail work items",
+        "WORK_ITEM_DATE_REQUIRED": "Please enter a target date or an actual completion date",
+        "WORK_ITEM_TARGET_DATE_FORBIDDEN": "Only users with Edit permission on projects can change the target date",
+        "WORK_ITEMS_EDIT_FORBIDDEN": "Only users with Edit permission on projects can change the work item list",
+        "PROJECT_NOT_MEMBER": "You are not a member of this project",
+        "PROJECT_LOG_NOT_FOUND": "This log entry no longer exists",
+        "TARGET_DUPLICATE": "Another target of the same type and period already exists",
+        "PARTNER_REQUIRED_FIELDS": "Please enter the partner name and type"
+    },
+    "saveErrors": {
+        "projectCreate": "Could not create the project",
+        "projectUpdate": "Could not update the project",
+        "projectDelete": "Could not delete the project",
+        "memberAdd": "Could not add the member",
+        "memberRemove": "Could not remove the member",
+        "logLoad": "Could not load the logs",
+        "logSave": "Could not save the log",
+        "logDelete": "Could not delete the log",
+        "itemsLoad": "Could not load the work items",
+        "historyLoad": "Could not load the update history",
+        "itemsImport": "Could not import the work items",
+        "qtySave": "Could not save the quantity",
+        "dateSave": "Could not save the date",
+        "entryDelete": "Could not delete the entry",
+        "taskCreate": "Could not create the task",
+        "taskUpdate": "Could not update the task",
+        "taskDelete": "Could not delete the task"
     },
     "common": {
         "add": "Add",
@@ -1080,6 +1148,10 @@
         }
     },
     "projectWorkItems": {
+        "warnNoName": "Has a number but no work item name — skipped",
+        "warnBadDate": "\"{{name}}\" has an unreadable target date — left blank",
+        "warnNoQty": "\"{{name}}\" has no planned quantity — set to 0",
+        "warnNegativeQty": "\"{{name}}\" has a negative quantity — set to 0",
         "import": "Import Excel",
         "importOk": "Import",
         "exportExcel": "Export Excel",

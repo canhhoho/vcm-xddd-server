@@ -15,8 +15,9 @@ INSERT INTO branches (id, name, code) VALUES
   ('11', 'South Shan',            'SSH'),
   ('12', 'Tanintharyi',           'TNI'),
   ('13', 'West Bago',             'WBG'),
-  ('14', 'Yangon',                'YGN')
-ON CONFLICT (id) DO NOTHING;
+  ('14', 'Yangon',                'YGN'),
+  ('xddd', 'Phòng XDDD',          'XDDD')
+ON CONFLICT DO NOTHING;
 
 -- ============================================================
 -- Seed: Default Admin User (password: vcm123 SHA-256 hashed)

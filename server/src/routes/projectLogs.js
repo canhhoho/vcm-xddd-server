@@ -14,7 +14,7 @@ const router = require('express').Router();
 const { query } = require('../config/database');
 const { v4: uuidv4 } = require('uuid');
 const CacheService = require('../services/cacheService');
-const { badRequest, assertRequiredDate, assertRequiredText, clampPct, assertNonNegative } = require('./_planValidators');
+const { badRequest, assertRequiredDate, assertRequiredText, clampPct, assertNonNegative, withCode } = require('./_planValidators');
 
 const WEATHER_TYPES = ['SUNNY', 'CLOUDY', 'RAINY', 'STORMY'];
 
@@ -179,7 +179,7 @@ router.delete('/:id', async (req, res, next) => {
         if (result.rowCount === 0) {
             const err = new Error('Nhật ký không tồn tại');
             err.statusCode = 404;
-            throw err;
+            throw withCode(err, 'PROJECT_LOG_NOT_FOUND');
         }
 
         CacheService.clear(['PROJECTS_LIST']);

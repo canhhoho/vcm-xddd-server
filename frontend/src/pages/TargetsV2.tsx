@@ -17,14 +17,32 @@ import { useFilterSync } from '../hooks/useFilterSync';
 import { usePermissions } from '../hooks/usePermissions';
 import { FilterChips } from '../components/FilterChips';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { VcmFilterBar } from '../components/VcmFilterBar';
 import { VcmActionGroup } from '../components/VcmActionGroup';
 
 // React Query Hooks
 import { useTargets, useBranchPerformance, useGeneralPerformance, useTargetMutations } from '../hooks/useTargets';
 import { useAppConfig } from '../hooks/useAppConfig';
+import { branchCodeLabel } from '../utils/branchLabel';
 
 const { Option } = Select;
+
+/**
+ * Tên tự sinh ("Nguồn việc - 2026-07") nằm trong DB bằng tiếng Việt: trang này đặt khi
+ * lưu Doanh thu, server/src/routes/targets.js đặt khi bản ghi không có tên. Chỉ dịch
+ * đúng dạng đó lúc hiển thị; tên người dùng tự nhập thì giữ nguyên.
+ */
+const AUTO_TARGET_NAME = /^(Nguồn việc|Doanh thu|Thu tiền) - (.+)$/;
+const AUTO_NAME_KEY: Record<string, string> = {
+    'Nguồn việc': 'dashboard.nguonViec',
+    'Doanh thu': 'dashboard.doanhThu',
+    'Thu tiền': 'dashboard.thuTien',
+};
+const targetDisplayName = (target: { name?: string }, t: TFunction): string => {
+    const match = AUTO_TARGET_NAME.exec(target.name || '');
+    return match ? `${t(AUTO_NAME_KEY[match[1]])} - ${match[2]}` : target.name || '';
+};
 
 // --- TYPES ---
 interface Target {
@@ -120,13 +138,13 @@ const Targets: React.FC = () => {
             }
         } else {
             if (branchMonth) {
-                filters.push({ key: 'b_month', label: `${t('targets.filterMonth')}/${t('targets.filterYear')}`, value: `T${parseInt(branchMonth)}/${branchYear}`, onRemove: () => setBranchMonth('') });
+                filters.push({ key: 'b_month', label: `${t('targets.filterMonth')}/${t('targets.filterYear')}`, value: t('targets.monthChip', { month: t(`dashboard.monthShort.T${parseInt(branchMonth)}`), year: branchYear }), onRemove: () => setBranchMonth('') });
             } else if (branchYear && branchYear !== dayjs().year().toString()) {
                 filters.push({ key: 'b_year', label: t('targets.filterYear'), value: branchYear, onRemove: () => setBranchYear(dayjs().year().toString()) });
             }
             if (branchFilter) {
                 const br = branches.find((b: any) => b.id === branchFilter);
-                filters.push({ key: 'branch', label: t('targets.filterBranch'), value: branchFilter, displayValue: br?.code, onRemove: () => setBranchFilter(undefined) });
+                filters.push({ key: 'branch', label: t('targets.filterBranch'), value: branchFilter, displayValue: branchCodeLabel(t, br?.code), onRemove: () => setBranchFilter(undefined) });
             }
         }
         return filters;
@@ -189,11 +207,13 @@ const Targets: React.FC = () => {
               )
             : null;
 
+        const confirmText = t('targets.confirmDeleteContent', { name: targetDisplayName(record, t) });
+
         Modal.confirm({
             title: t('targets.confirmDeleteTitle'),
             content: linkedNV
-                ? `${t('targets.confirmDeleteContent', { name: record.name })} Chỉ tiêu Nguồn việc liên kết (${new Intl.NumberFormat('vi-VN').format(linkedNV.targetValue)}) cũng sẽ bị xóa.`
-                : t('targets.confirmDeleteContent', { name: record.name }),
+                ? `${confirmText} ${t('targets.confirmDeleteLinked', { value: new Intl.NumberFormat('vi-VN').format(linkedNV.targetValue) })}`
+                : confirmText,
             okText: t('common.delete'),
             okType: 'danger',
             cancelText: t('common.cancel'),
@@ -496,7 +516,7 @@ const Targets: React.FC = () => {
             render: (code: string) => (
                 <span>
                     <BankOutlined style={{ marginRight: 6, color: '#1890ff' }} />
-                    <strong>{code}</strong>
+                    <strong>{branchCodeLabel(t, code)}</strong>
                 </span>
             )
         },
@@ -761,7 +781,7 @@ const Targets: React.FC = () => {
                                 optionFilterProp="children"
                                 suffixIcon={<FilterOutlined />}
                             >
-                                {branches.map((b: any) => <Option key={b.id} value={b.id}>{b.code}</Option>)}
+                                {branches.map((b: any) => <Option key={b.id} value={b.id}>{branchCodeLabel(t, b.code)}</Option>)}
                             </Select>
                         </Col>
                     </>
@@ -836,7 +856,7 @@ const Targets: React.FC = () => {
                                             render: (code: string) => (
                                                 <span>
                                                     <BankOutlined style={{ marginRight: 6, color: '#1890ff' }} />
-                                                    <strong>{code}</strong>
+                                                    <strong>{branchCodeLabel(t, code)}</strong>
                                                 </span>
                                             )
                                         },
@@ -1051,7 +1071,7 @@ const Targets: React.FC = () => {
                                     );
                                     if (pt === 'QUARTER') return (
                                         <Form.Item name="period" label={t('targets.quarter')} rules={[{ required: true, message: t('targets.periodRequired') }]}>
-                                            <Select placeholder="Chọn quý" showSearch>
+                                            <Select placeholder={t('targets.quarterPlaceholder')} showSearch>
                                                 {yearOptions.flatMap((y: string) => [1, 2, 3, 4].map(q => (
                                                     <Option key={`${y}-Q${q}`} value={`${y}-Q${q}`}>Q{q} / {y}</Option>
                                                 )))}
@@ -1066,7 +1086,7 @@ const Targets: React.FC = () => {
                                             getValueFromEvent={(date: any) => date ? date.format('YYYY-MM') : undefined}
                                             getValueProps={(value: string) => ({ value: value ? dayjs(value, 'YYYY-MM') : undefined })}
                                         >
-                                            <DatePicker picker="month" format="MM/YYYY" style={{ width: '100%' }} placeholder="Chọn tháng/năm" />
+                                            <DatePicker picker="month" format="MM/YYYY" style={{ width: '100%' }} placeholder={t('targets.monthYearPlaceholder')} />
                                         </Form.Item>
                                     );
                                     return (
@@ -1085,7 +1105,7 @@ const Targets: React.FC = () => {
                                 <Form.Item name="unitId" label={t('targets.branch')} rules={[{ required: true, message: t('targets.selectBranchRequired') }]}>
                                     <Select placeholder={t('targets.selectBranch')} showSearch optionFilterProp="children">
                                         {(appConfig?.BRANCHES || branches).map((b: any) => (
-                                            <Option key={b.id} value={b.id}>{b.code}</Option>
+                                            <Option key={b.id} value={b.id}>{branchCodeLabel(t, b.code)}</Option>
                                         ))}
                                     </Select>
                                 </Form.Item>
@@ -1131,11 +1151,11 @@ const Targets: React.FC = () => {
                                         <span style={{ fontSize: 16 }}>🔗</span>
                                         <div style={{ flex: 1 }}>
                                             <div style={{ fontSize: '12px', color: '#1677ff', fontWeight: 600 }}>
-                                                Tự động lưu Nguồn việc liên kết
+                                                {t('targets.autoLinkTitle')}
                                             </div>
                                             <div style={{ fontSize: '13px', color: '#333' }}>
-                                                Nguồn việc = <strong style={{ color: '#1677ff' }}>{new Intl.NumberFormat('vi-VN').format(nvValue)}</strong>
-                                                <span style={{ color: '#888', marginLeft: 6, fontSize: 11 }}>(Doanh thu × 1.2)</span>
+                                                {t('targets.autoLinkValue')} <strong style={{ color: '#1677ff' }}>{new Intl.NumberFormat('vi-VN').format(nvValue)}</strong>
+                                                <span style={{ color: '#888', marginLeft: 6, fontSize: 11 }}>{t('targets.autoLinkBasis')}</span>
                                             </div>
                                         </div>
                                         <span style={{

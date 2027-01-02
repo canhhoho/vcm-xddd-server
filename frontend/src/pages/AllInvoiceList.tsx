@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 import { VcmFilterBar } from '../components/VcmFilterBar';
 import { FilterChips } from '../components/FilterChips';
 import { VcmActionGroup } from '../components/VcmActionGroup';
+import { branchCodeLabel } from '../utils/branchLabel';
 import { useFilterSync, useFilterSyncDate } from '../hooks/useFilterSync';
 import { useContracts, useInvalidateContractData } from '../hooks/useContracts';
 import { useAllInvoices } from '../hooks/useInvoices';
@@ -148,7 +149,7 @@ const AllInvoiceList: React.FC = () => {
                 key: 'ibranch',
                 label: t('invoices.filterBranch'),
                 value: selectedBranch,
-                displayValue: branches.find(b => b.id === selectedBranch)?.code,
+                displayValue: branchCodeLabel(t, branches.find(b => b.id === selectedBranch)?.code),
                 onRemove: () => setSelectedBranch(undefined),
             },
             {
@@ -280,7 +281,7 @@ const AllInvoiceList: React.FC = () => {
             width: 90,
             align: 'center' as const,
             render: (text: string) => (
-                <span style={{ fontWeight: 500 }}>{text}</span>
+                <span style={{ fontWeight: 500 }}>{branchCodeLabel(t, text)}</span>
             ),
         },
         {
@@ -460,7 +461,7 @@ const AllInvoiceList: React.FC = () => {
                         <Option value="ALL">{t('common.all')}</Option>
                         {branches.map((b) => (
                             <Option key={b.id} value={b.id}>
-                                {b.code}
+                                {branchCodeLabel(t, b.code)}
                             </Option>
                         ))}
                     </Select>

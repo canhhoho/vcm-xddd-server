@@ -14,6 +14,7 @@ import type { ProjectInput } from '../services/api.interface';
 import './Projects.css';
 import { useFilterSync } from '../hooks/useFilterSync';
 import { normalizeId } from '../utils/projectUtils';
+import { branchCodeLabel } from '../utils/branchLabel';
 import { usePermissions } from '../hooks/usePermissions';
 import { FilterChips } from '../components/FilterChips';
 import { useTranslation } from 'react-i18next';
@@ -105,7 +106,7 @@ const Projects: React.FC = () => {
             key: 'branch',
             label: t('projects.branchPlaceholder'),
             value: locationFilter,
-            displayValue: branches.find(b => normalizeId(b.id) === normalizeId(locationFilter))?.code,
+            displayValue: branchCodeLabel(t, branches.find(b => normalizeId(b.id) === normalizeId(locationFilter))?.code),
             onRemove: () => setLocationFilter(undefined)
         }
     ], [searchText, statusFilter, locationFilter, branches, t, setSearchText, setStatusFilter, setLocationFilter]);
@@ -311,7 +312,7 @@ const Projects: React.FC = () => {
                         style={{ width: '100%' }}
                     >
                         {branches.map(b => (
-                            <Option key={b.id} value={b.id}>{b.code}</Option>
+                            <Option key={b.id} value={b.id}>{branchCodeLabel(t, b.code)}</Option>
                         ))}
                     </Select>
                 </Col>
@@ -434,7 +435,7 @@ const Projects: React.FC = () => {
                             <Form.Item name="location" label={t('projects.formBranch')}>
                                 <Select showSearch optionFilterProp="children" allowClear placeholder={t('projects.branchPlaceholder')}>
                                     {branches.map(b => (
-                                        <Option key={b.id} value={b.id}>{b.code}</Option>
+                                        <Option key={b.id} value={b.id}>{branchCodeLabel(t, b.code)}</Option>
                                     ))}
                                 </Select>
                             </Form.Item>

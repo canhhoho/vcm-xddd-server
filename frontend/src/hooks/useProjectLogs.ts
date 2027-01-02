@@ -6,6 +6,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiService } from '../services/api';
 import { unwrap } from '../services/unwrap';
+import i18n from '../i18n/config';
 import { PROJECT_KEYS } from './useProjects';
 import type { ProjectLog, ProjectLogPayload } from '../types';
 
@@ -31,7 +32,7 @@ export const useProjectLogs = (projectId: string, month?: string) => {
         queryFn: async () => {
             const data = await unwrap(
                 apiService.getProjectLogs({ projectId, month }),
-                'Không thể tải nhật ký',
+                i18n.t('saveErrors.logLoad'),
             );
             return (data ?? []) as ProjectLog[];
         },
@@ -56,12 +57,12 @@ export const useProjectLogMutations = (projectId: string) => {
 
     const upsertLog = useMutation({
         mutationFn: (data: ProjectLogPayload) =>
-            unwrap(apiService.upsertProjectLog(data), 'Không lưu được nhật ký'),
+            unwrap(apiService.upsertProjectLog(data), i18n.t('saveErrors.logSave')),
         onSuccess: invalidate,
     });
 
     const deleteLog = useMutation({
-        mutationFn: (id: string) => unwrap(apiService.deleteProjectLog(id), 'Không xoá được nhật ký'),
+        mutationFn: (id: string) => unwrap(apiService.deleteProjectLog(id), i18n.t('saveErrors.logDelete')),
         onSuccess: invalidate,
     });
 

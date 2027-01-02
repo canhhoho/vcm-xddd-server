@@ -18,7 +18,9 @@ function uploadTicket(req, res, next) {
   if (!allowed || filePath !== `/${allowed}`) {
     return res.status(401).json({
       success: false,
-      error: 'Liên kết file không hợp lệ hoặc đã hết hạn. Hãy đăng nhập và mở lại file từ phần mềm.',
+      // Trình duyệt hiện thẳng JSON này, không qua lớp dịch của frontend -> ghi cả hai ngôn ngữ.
+      error: 'Liên kết file không hợp lệ hoặc đã hết hạn. Hãy đăng nhập và mở lại file từ phần mềm. / '
+        + 'This file link is invalid or has expired. Please sign in and open the file from the app again.',
     });
   }
   return next();

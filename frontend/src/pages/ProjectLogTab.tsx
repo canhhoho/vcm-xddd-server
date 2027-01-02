@@ -186,7 +186,7 @@ const ProjectLogTab: React.FC<ProjectLogTabProps> = ({ project, canEdit }) => {
         let htmlString = `
         <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
         <head>
-            <title>Báo cáo Nhật ký thi công</title>
+            <title>${reportTitle}</title>
             <!--[if gte mso 9]>
             <xml>
                 <w:WordDocument>

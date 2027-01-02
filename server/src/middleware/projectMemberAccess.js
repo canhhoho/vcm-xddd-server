@@ -26,7 +26,7 @@
  * /api/tasks hay /api/project-logs — đó là thay đổi lớn hơn, phải làm riêng.
  */
 const { query } = require('../config/database');
-const { forbidden, badRequest } = require('../routes/_planValidators');
+const { forbidden, badRequest, withCode } = require('../routes/_planValidators');
 const { normalizeAccess, isAdminRole, canRead, canWrite } = require('../services/accessLevels');
 
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -100,7 +100,10 @@ function projectMemberAccess() {
       // cũ nên không thể để thành viên thường chạy.
       const isImport = req.method === 'POST' && req.path.startsWith('/import');
       if (isImport || req.method === 'DELETE') {
-        return next(forbidden('Forbidden: chỉ quyền projects=EDIT mới sửa được danh mục hạng mục'));
+        return next(withCode(
+          forbidden('Forbidden: chỉ quyền projects=EDIT mới sửa được danh mục hạng mục'),
+          'WORK_ITEMS_EDIT_FORBIDDEN'
+        ));
       }
 
       const projectId = await resolveProjectId(req);
@@ -108,7 +111,9 @@ function projectMemberAccess() {
       if (!projectId) return next(badRequest('projectId is required'));
 
       if (!(await isProjectMember(projectId, req.user.id))) {
-        return next(forbidden('Forbidden: bạn không phải thành viên của dự án này'));
+        return next(withCode(
+          forbidden('Forbidden: bạn không phải thành viên của dự án này'), 'PROJECT_NOT_MEMBER'
+        ));
       }
 
       req.projectAccess.viaMembership = true;

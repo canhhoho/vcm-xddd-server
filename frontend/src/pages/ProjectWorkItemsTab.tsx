@@ -1065,7 +1065,7 @@ const ProjectWorkItemsTab: React.FC<Props> = ({ project, canEdit }) => {
                                 description={
                                     <div style={{ maxHeight: 140, overflow: 'auto', fontSize: 12 }}>
                                         {parsed.warnings.slice(0, 30).map((w, i) => (
-                                            <div key={i}>[{w.sheetName}] {t('projectWorkItems.row')} {w.row}: {w.message}</div>
+                                            <div key={i}>[{w.sheetName}] {t('projectWorkItems.row')} {w.row}: {t(`projectWorkItems.${w.key}`, { name: w.name })}</div>
                                         ))}
                                     </div>
                                 }

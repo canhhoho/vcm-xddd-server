@@ -12,7 +12,18 @@ import type {
     ContractQuery, ContractInput, InvoiceInput, ProjectInput, TaskInput,
 } from './api.interface';
 import type { Contract, Invoice, Project, ProjectMember, ProjectItemType, Task } from '../types';
+import i18n from '../i18n/config';
 import axios, { type AxiosInstance, type AxiosError } from 'axios';
+
+/**
+ * Dịch lỗi của server theo ngôn ngữ đang chọn, dựa vào mã `code` server gửi kèm
+ * (khoá `serverErrors.<code>` trong locales). Mã không có bản dịch thì giữ lời của server.
+ */
+function localizeError<T>(res: ApiResponse<T>): ApiResponse<T> {
+    if (!res || res.success !== false || !res.code) return res;
+    const text: string = i18n.t(`serverErrors.${res.code}`, { ...(res.params ?? {}), defaultValue: res.error ?? '' });
+    return { ...res, error: text };
+}
 
 export class RestApiService implements IApiService {
     private http: AxiosInstance;
@@ -62,10 +73,15 @@ export class RestApiService implements IApiService {
                 data,
                 params,
             });
-            return response.data;
+            return localizeError(response.data);
         } catch (error: any) {
             const message = error.response?.data?.error || error.response?.data?.message || error.message || 'Network Error';
-            return { success: false, error: message, code: error.response?.data?.code };
+            return localizeError<T>({
+                success: false,
+                error: message,
+                code: error.response?.data?.code,
+                params: error.response?.data?.params,
+            });
         }
     }
 
@@ -93,11 +109,11 @@ export class RestApiService implements IApiService {
 
     async getBranches() {
         const response = await this.request('GET', '/branches');
-        // Giữ logic sắp xếp YGN lên đầu (tương thích GAS)
+        // Sắp xếp giống api.gas.ts — sửa cả hai
         if (response?.success && Array.isArray(response.data)) {
-            const ygnItems = response.data.filter((item: any) => item.code === 'YGN');
-            const otherItems = response.data.filter((item: any) => item.code !== 'YGN');
-            response.data = [...ygnItems, ...otherItems];
+            // Phòng XDDD trước, rồi tới YGN; các chi nhánh còn lại giữ thứ tự server trả về
+            const rank = (item: { code?: string }) => (item.code === 'XDDD' ? 0 : item.code === 'YGN' ? 1 : 2);
+            response.data = [...response.data].sort((a, b) => rank(a) - rank(b));
         }
         return response;
     }

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiService } from '../services/api';
 import { unwrap } from '../services/unwrap';
+import i18n from '../i18n/config';
 import { PROJECT_KEYS } from './useProjects';
 import type { TaskInput } from '../services/api.interface';
 import type { Task } from '../types';
@@ -39,19 +40,19 @@ export const useTaskMutations = (projectId?: string) => {
         mutationFn: (data: TaskInput & { name: string }) =>
             unwrap(
                 apiService.createTask({ ...data, projectId: data.projectId ?? projectId ?? '' }),
-                'Không tạo được công việc',
+                i18n.t('saveErrors.taskCreate'),
             ),
         onSuccess: invalidate,
     });
 
     const updateTask = useMutation({
         mutationFn: (data: TaskInput & { id: string }) =>
-            unwrap(apiService.updateTask(data), 'Không cập nhật được công việc'),
+            unwrap(apiService.updateTask(data), i18n.t('saveErrors.taskUpdate')),
         onSuccess: invalidate,
     });
 
     const deleteTask = useMutation({
-        mutationFn: (data: { id: string }) => unwrap(apiService.deleteTask(data), 'Không xoá được công việc'),
+        mutationFn: (data: { id: string }) => unwrap(apiService.deleteTask(data), i18n.t('saveErrors.taskDelete')),
         onSuccess: invalidate,
     });
 

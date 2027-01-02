@@ -5,12 +5,13 @@
 const router = require('express').Router();
 const APP_CONFIG = require('../config');
 const { query } = require('../config/database');
+const { BRANCH_ORDER_SQL } = require('./_branchOrder');
 
 // GET /meta/app
 router.get('/app', async (req, res) => {
   try {
     // Get branches from DB
-    const branchResult = await query('SELECT id, name, code, address FROM branches ORDER BY name');
+    const branchResult = await query(`SELECT id, name, code, address FROM branches ORDER BY ${BRANCH_ORDER_SQL}`);
     const branches = branchResult.rows;
 
     // Get positions from DB

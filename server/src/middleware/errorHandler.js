@@ -25,7 +25,8 @@ function errorHandler(err, req, res, _next) {
       ? 'Internal Server Error'
       : message,
     // Mã do app tự đặt (vd STALE_RECORD). KHÔNG trả err.code: đó là mã của PostgreSQL.
-    ...(err.clientCode ? { code: err.clientCode } : {})
+    ...(err.clientCode ? { code: err.clientCode } : {}),
+    ...(err.clientParams ? { params: err.clientParams } : {})
   });
 }
 

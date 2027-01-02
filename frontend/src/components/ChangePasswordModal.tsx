@@ -17,7 +17,12 @@ const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, onCance
         setLoading(true);
         try {
             const { oldPassword, newPassword } = values;
-            await apiService.changePassword(oldPassword, newPassword);
+            // apiService không throw khi server từ chối, phải tự xét success
+            const res = await apiService.changePassword(oldPassword, newPassword);
+            if (!res.success) {
+                message.error(res.error || t('changePassword.failed'));
+                return;
+            }
             message.success(t('changePassword.success'));
             form.resetFields();
             onCancel();

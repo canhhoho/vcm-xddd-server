@@ -47,6 +47,7 @@
         "hoursAgo": "{{count}} giờ trước"
     },
     "dashboard": {
+        "refreshSuccess": "Đã làm mới dữ liệu",
         "modulesHidden": "Dashboard chỉ hiển thị phần bạn được xem. Tài khoản của bạn chưa có quyền: {{modules}}.",
         "title": "Dashboard Điều hành",
         "welcome": "Xin chào",
@@ -95,6 +96,20 @@
         "year": "Năm",
         "rateMonth": "Tỷ lệ tháng",
         "millionUnit": "Tr",
+        "monthShort": {
+            "T1": "T1",
+            "T2": "T2",
+            "T3": "T3",
+            "T4": "T4",
+            "T5": "T5",
+            "T6": "T6",
+            "T7": "T7",
+            "T8": "T8",
+            "T9": "T9",
+            "T10": "T10",
+            "T11": "T11",
+            "T12": "T12"
+        },
         "salesFunnel": "Phễu Kinh Doanh B2B",
         "salesFunnelB2C": "Phễu Kinh Doanh B2C",
         "totalProjects": "Tổng Dự Án",
@@ -123,6 +138,13 @@
         "genericError": "Có lỗi xảy ra, vui lòng thử lại"
     },
     "targets": {
+        "quarterPlaceholder": "Chọn quý",
+        "monthYearPlaceholder": "Chọn tháng/năm",
+        "monthChip": "{{month}}/{{year}}",
+        "autoLinkTitle": "Tự động lưu Nguồn việc liên kết",
+        "autoLinkValue": "Nguồn việc =",
+        "autoLinkBasis": "(Doanh thu × 1.2)",
+        "confirmDeleteLinked": "Chỉ tiêu Nguồn việc liên kết ({{value}}) cũng sẽ bị xóa.",
         "pageTitle": "Quản lý Chỉ tiêu",
         "exportExcel": "XUẤT FILE EXCEL",
         "exportExcelDev": "Tính năng xuất Excel đang phát triển",
@@ -482,6 +504,12 @@
         "tabWorkItems": "TIẾN ĐỘ HẠNG MỤC"
     },
     "branches": {
+        "unitCode": {
+            "XDDD": "{{value}}"
+        },
+        "unitName": {
+            "XDDD": "{{value}}"
+        },
         "title": "Quản lý Chi nhánh",
         "addBranch": "THÊM CHI NHÁNH",
         "addStaff": "THÊM NHÂN SỰ",
@@ -806,6 +834,7 @@
             "OTHER": "Khác"
         },
         "positions": {
+            "ADMIN": "Quản trị hệ thống",
             "GD": "Giám đốc",
             "PGD": "Phó Giám đốc",
             "TP": "Trưởng phòng",
@@ -900,6 +929,45 @@
         "addPosition": "Thêm chức danh",
         "adminBypassHint": "Vai trò ADMIN bỏ qua toàn bộ ma trận quyền — người này có toàn quyền bất kể các cột bên dưới.",
         "usersSheetName": "Người dùng"
+    },
+    "serverErrors": {
+        "LOGIN_REQUIRED_FIELDS": "Email và mật khẩu không được để trống",
+        "LOGIN_INVALID": "Email hoặc mật khẩu không đúng",
+        "ACCOUNT_LOCKED": "Tài khoản đã bị khoá. Vui lòng liên hệ quản trị viên.",
+        "LOGIN_FAILED": "Không đăng nhập được do lỗi máy chủ. Vui lòng thử lại.",
+        "PASSWORD_FIELDS_REQUIRED": "Cần nhập mật khẩu cũ và mới",
+        "USER_NOT_FOUND": "Không tìm thấy người dùng",
+        "OLD_PASSWORD_INCORRECT": "Mật khẩu cũ không đúng",
+        "WORK_ITEMS_EMPTY": "Không có hạng mục nào hợp lệ trong file",
+        "WORK_ITEMS_TOO_MANY": "Quá nhiều hạng mục (tối đa {{max}}, file có {{count}})",
+        "WORK_ITEM_LEAF_QTY_ONLY": "Chỉ hạng mục chi tiết mới cập nhật được khối lượng",
+        "WORK_ITEM_LEAF_DATE_ONLY": "Chỉ hạng mục chi tiết mới có mốc thời gian",
+        "WORK_ITEM_DATE_REQUIRED": "Cần nhập ngày mục tiêu hoặc ngày hoàn thành thực tế",
+        "WORK_ITEM_TARGET_DATE_FORBIDDEN": "Chỉ người có quyền Sửa dự án mới sửa được ngày hoàn thành mục tiêu",
+        "WORK_ITEMS_EDIT_FORBIDDEN": "Chỉ người có quyền Sửa dự án mới sửa được danh mục hạng mục",
+        "PROJECT_NOT_MEMBER": "Bạn không phải thành viên của dự án này",
+        "PROJECT_LOG_NOT_FOUND": "Nhật ký không tồn tại",
+        "TARGET_DUPLICATE": "Đã có chỉ tiêu khác cùng loại và cùng kỳ",
+        "PARTNER_REQUIRED_FIELDS": "Cần nhập tên và loại đối tác"
+    },
+    "saveErrors": {
+        "projectCreate": "Không tạo được dự án",
+        "projectUpdate": "Không cập nhật được dự án",
+        "projectDelete": "Không xoá được dự án",
+        "memberAdd": "Không thêm được thành viên",
+        "memberRemove": "Không xoá được thành viên",
+        "logLoad": "Không thể tải nhật ký",
+        "logSave": "Không lưu được nhật ký",
+        "logDelete": "Không xoá được nhật ký",
+        "itemsLoad": "Không thể tải danh mục hạng mục",
+        "historyLoad": "Không thể tải lịch sử cập nhật",
+        "itemsImport": "Không import được danh mục",
+        "qtySave": "Không lưu được khối lượng",
+        "dateSave": "Không lưu được ngày",
+        "entryDelete": "Không xoá được lần ghi",
+        "taskCreate": "Không tạo được công việc",
+        "taskUpdate": "Không cập nhật được công việc",
+        "taskDelete": "Không xoá được công việc"
     },
     "common": {
         "add": "Thêm",
@@ -1080,6 +1148,10 @@
         }
     },
     "projectWorkItems": {
+        "warnNoName": "Có STT nhưng không có tên hạng mục — bỏ qua",
+        "warnBadDate": "\"{{name}}\" có ngày hoàn thành mục tiêu không đọc được — bỏ trống",
+        "warnNoQty": "\"{{name}}\" thiếu khối lượng kế hoạch — nhận 0",
+        "warnNegativeQty": "\"{{name}}\" có khối lượng âm — nhận 0",
         "import": "Import Excel",
         "importOk": "Import",
         "exportExcel": "Xuất Excel",

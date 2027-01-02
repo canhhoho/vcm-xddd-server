@@ -14,6 +14,7 @@ import { VcmActionGroup } from '../components/VcmActionGroup';
 import type { Prospect, Province } from '../types';
 import { exportReportExcel } from '../utils/reportExcel';
 import type { ReportColumn } from '../utils/reportExcel';
+import { branchCodeLabel } from '../utils/branchLabel';
 
 const { Option } = Select;
 
@@ -139,7 +140,7 @@ const ProspectList: React.FC<ProspectListProps> = ({ prospectType = 'B2B' }) => 
 
     const handleExportExcel = async () => {
         const branchCodeOf = (p: Prospect): string =>
-            branches.find(br => br.id === p.branchId)?.code || p.branchCode || '';
+            branchCodeLabel(t, branches.find(br => br.id === p.branchId)?.code || p.branchCode);
 
         const columns: ReportColumn<Prospect>[] = [
             { header: t('business.prospects.no', '#'), type: 'index' },
@@ -211,7 +212,7 @@ const ProspectList: React.FC<ProspectListProps> = ({ prospectType = 'B2B' }) => 
             title: t('business.prospects.branch'), key: 'branch', width: 80, align: 'center' as const,
             render: (_: any, record: Prospect) => {
                 const b = branches.find(br => br.id === record.branchId);
-                return b?.code || record.branchCode || '';
+                return branchCodeLabel(t, b?.code || record.branchCode);
             },
         },
         {
@@ -347,7 +348,7 @@ const ProspectList: React.FC<ProspectListProps> = ({ prospectType = 'B2B' }) => 
                     </Form.Item>
                     <Form.Item name="branchId" label={t('business.prospects.branch')}>
                         <Select allowClear>
-                            {branches.map(b => <Option key={b.id} value={b.id}>{b.code}</Option>)}
+                            {branches.map(b => <Option key={b.id} value={b.id}>{branchCodeLabel(t, b.code)}</Option>)}
                         </Select>
                     </Form.Item>
                     <Form.Item

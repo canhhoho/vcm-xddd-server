@@ -6,6 +6,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiService } from '../services/api';
 import { unwrap } from '../services/unwrap';
+import i18n from '../i18n/config';
 import { PROJECT_KEYS } from './useProjects';
 import type { ProjectWorkItem, WorkItemLog, WorkItemSheetInput } from '../types';
 
@@ -31,7 +32,7 @@ export const useProjectWorkItems = (projectId: string, date?: string) => {
         queryFn: async () => {
             const data = await unwrap(
                 apiService.getProjectWorkItems({ projectId, date }),
-                'Không thể tải danh mục hạng mục',
+                i18n.t('saveErrors.itemsLoad'),
             );
             return (data ?? []) as ProjectWorkItem[];
         },
@@ -47,7 +48,7 @@ export const useWorkItemLogs = (itemId: string, enabled = true) => {
         queryFn: async () => {
             const data = await unwrap(
                 apiService.getWorkItemLogs({ id: itemId }),
-                'Không thể tải lịch sử cập nhật',
+                i18n.t('saveErrors.historyLoad'),
             );
             return (data ?? []) as WorkItemLog[];
         },
@@ -75,7 +76,7 @@ export const useWorkItemMutations = (projectId: string) => {
         mutationFn: (sheets: WorkItemSheetInput[]) =>
             unwrap(
                 apiService.importProjectWorkItems({ projectId, sheets }),
-                'Không import được danh mục',
+                i18n.t('saveErrors.itemsImport'),
             ),
         onSuccess: invalidate,
     });
@@ -86,7 +87,7 @@ export const useWorkItemMutations = (projectId: string) => {
         }) =>
             unwrap(
                 apiService.updateWorkItemProgress(id, { logDate, completedQty, note }),
-                'Không lưu được khối lượng',
+                i18n.t('saveErrors.qtySave'),
             ),
         onSuccess: (_data, variables) => {
             invalidate();
@@ -96,13 +97,13 @@ export const useWorkItemMutations = (projectId: string) => {
 
     const updateDates = useMutation({
         mutationFn: ({ id, ...dates }: { id: string; targetDate?: string | null; actualDate?: string | null }) =>
-            unwrap(apiService.updateWorkItemDates(id, dates), 'Không lưu được ngày'),
+            unwrap(apiService.updateWorkItemDates(id, dates), i18n.t('saveErrors.dateSave')),
         onSuccess: invalidate,
     });
 
     const deleteLog = useMutation({
         mutationFn: ({ id, logId }: { id: string; logId: string }) =>
-            unwrap(apiService.deleteWorkItemLog({ id, logId }), 'Không xoá được lần ghi'),
+            unwrap(apiService.deleteWorkItemLog({ id, logId }), i18n.t('saveErrors.entryDelete')),
         onSuccess: (_data, variables) => {
             invalidate();
             queryClient.invalidateQueries({ queryKey: WORK_ITEM_KEYS.logs(variables.id) });

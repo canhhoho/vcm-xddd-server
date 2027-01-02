@@ -121,7 +121,7 @@ function buildBranches() {
   // ── Hoá đơn phát hành lâu mà chưa thu đủ + hợp đồng sắp hết hạn ──
   branches.push(`
     SELECT i.id, 'INVOICE_UNPAID' AS type,
-           COALESCE(NULLIF(i.invoice_number, ''), 'HĐ ' || c.code) AS title,
+           COALESCE(NULLIF(i.invoice_number, ''), c.code) AS title,
            c.name AS detail,
            (i.issued_date + ($3 || ' days')::interval) AS occurred_at,
            i.issued_date AS due_date, '#/contracts' AS link
